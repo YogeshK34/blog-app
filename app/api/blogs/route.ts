@@ -27,7 +27,6 @@ export async function GET() {
 export async function POST(request: Request) {
     try {
         const body = await request.json(); // destructure from json to js obj
-
         const {title, context, authorId} = body;
 
         // create a blog 
