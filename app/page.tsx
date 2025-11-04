@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Pencil, Trash2, X, RefreshCw, BookOpen, Users } from "lucide-react"
+import { Textarea } from "@/components/ui/textarea"
+import { Pencil, Trash2, X, RefreshCw, BookOpen, Users, Plus, Check } from "lucide-react"
 
 // A simple reusable fetcher function
 const fetcher = (url: string) => fetch(url).then((res) => res.json())
@@ -18,6 +19,11 @@ export default function Home() {
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
   const [authorId, setAuthorId] = useState<number | null>(null)
+
+  const [creatingBlog, setCreatingBlog] = useState<boolean>(false)
+  const [title, setTitle] = useState<string>("")
+  const [context, setContext] = useState<string>("")
+  const [selectedAuthorId, setSelectedAuthorId] = useState<number | null>(null)
 
   // ✅ Fetch blogs and authors with SWR
   const { data: blogsData, error: blogsError, mutate: refreshBlogs } = useSWR<{ blogs: Blogs[] }>("/api/blogs", fetcher)
@@ -90,6 +96,28 @@ export default function Home() {
     refreshAuthors()
   }
 
+  const createBlog = async (e: React.FormEvent) => {
+    e.preventDefault()
+
+    if (!selectedAuthorId) {
+      alert("No user selected to associate this blog with, selecting an Author is a necessary step")
+      return
+    }
+
+    await fetch("/api/blogs", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ authorId: selectedAuthorId, title, context }),
+    })
+
+    // Reset form and close
+    setTitle("")
+    setContext("")
+    setSelectedAuthorId(null)
+    setCreatingBlog(false)
+    refreshBlogs()
+  }
+
   // Handle loading and error states
   if (blogsError || authorsError)
     return (
@@ -134,6 +162,90 @@ export default function Home() {
               <span className="ml-auto text-sm text-muted-foreground">{blogs.length} total</span>
             </div>
 
+            {creatingBlog && (
+              <Card className="border-primary/20">
+                <CardHeader>
+                  <CardTitle className="text-lg">Create New Blog</CardTitle>
+                  <CardDescription>Fill in the details and select an author</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <form onSubmit={createBlog} className="space-y-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="blog-title">Title</Label>
+                      <Input
+                        id="blog-title"
+                        type="text"
+                        placeholder="Enter blog title"
+                        value={title}
+                        onChange={(e) => setTitle(e.target.value)}
+                        required
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="blog-context">Content</Label>
+                      <Textarea
+                        id="blog-context"
+                        placeholder="Enter blog content"
+                        value={context}
+                        onChange={(e) => setContext(e.target.value)}
+                        required
+                        rows={4}
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label>Select Author</Label>
+                      {authors.length === 0 ? (
+                        <p className="text-sm text-muted-foreground">No authors available. Create one first!</p>
+                      ) : (
+                        <div className="space-y-2 max-h-48 overflow-y-auto border rounded-md p-2">
+                          {authors.map((author) => (
+                            <button
+                              key={author.id}
+                              type="button"
+                              onClick={() => setSelectedAuthorId(author.id)}
+                              className={`w-full text-left p-3 rounded-md border transition-colors ${
+                                selectedAuthorId === author.id
+                                  ? "border-primary bg-primary/10"
+                                  : "border-border hover:border-primary/50"
+                              }`}
+                            >
+                              <div className="flex items-center justify-between">
+                                <div>
+                                  <p className="font-medium">{author.name}</p>
+                                  <p className="text-xs text-muted-foreground">{author.email}</p>
+                                </div>
+                                {selectedAuthorId === author.id && <Check className="h-4 w-4 text-primary" />}
+                              </div>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex gap-2">
+                      <Button type="submit" className="flex-1" disabled={!selectedAuthorId}>
+                        Create Blog
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => {
+                          setCreatingBlog(false)
+                          setTitle("")
+                          setContext("")
+                          setSelectedAuthorId(null)
+                        }}
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </form>
+                </CardContent>
+              </Card>
+            )}
+
             <div className="space-y-3">
               {blogs.length === 0 ? (
                 <Card className="border-dashed">
@@ -158,16 +270,16 @@ export default function Home() {
                 ))
               )}
             </div>
-            <Button
-              variant="outline"
-              onClick={() => {
-                refreshBlogs()
-              }}
-              className="w-full"
-            >
-              <RefreshCw className="h-4 w-4 mr-2" />
-              Refresh Blogs
-            </Button>
+
+            <div className="flex gap-2">
+              <Button variant="default" onClick={() => setCreatingBlog(!creatingBlog)} className="flex-1">
+                <Plus className="h-4 w-4 mr-2" />
+                {creatingBlog ? "Cancel" : "Add Blog"}
+              </Button>
+              <Button variant="outline" onClick={() => refreshBlogs()}>
+                <RefreshCw className="h-4 w-4" />
+              </Button>
+            </div>
           </div>
 
           {/* Authors Section */}
