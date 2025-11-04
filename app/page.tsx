@@ -19,11 +19,13 @@ export default function Home() {
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
   const [authorId, setAuthorId] = useState<number | null>(null)
-
+  const [blogId, setBlogId] = useState<number | null>(null)
   const [creatingBlog, setCreatingBlog] = useState<boolean>(false)
   const [title, setTitle] = useState<string>("")
   const [context, setContext] = useState<string>("")
   const [selectedAuthorId, setSelectedAuthorId] = useState<number | null>(null)
+  const [loadingBlogs, setLoadingBlogs] = useState<boolean>(false);
+  const [loadingAuthors, setLoadingAuthors] = useState<boolean>(false);
 
   // ✅ Fetch blogs and authors with SWR
   const { data: blogsData, error: blogsError, mutate: refreshBlogs } = useSWR<{ blogs: Blogs[] }>("/api/blogs", fetcher)
@@ -118,6 +120,47 @@ export default function Home() {
     refreshBlogs()
   }
 
+  const handleBlogEdit = (blog: Blogs) => {
+    setBlogId(blog.id)
+    setTitle(blog.title)
+    setContext(blog.context)
+    setCreatingBlog(true) // Show the form
+  }
+
+  const editBlog = async (e: React.FormEvent) => {
+    e.preventDefault()
+
+    if (!blogId) {
+      alert("Select a blog to edit, Blog not selected")
+      return
+    }
+
+    await fetch(`/api/blogs/${blogId}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title, context }),
+    })
+
+    // Reset form fields & refresh blogs
+    setTitle("")
+    setContext("")
+    setBlogId(null)
+    setCreatingBlog(false)
+    refreshBlogs()
+  }
+
+  const deleteBlog = async (id: number) => {
+    if (!confirm("Are you sure you want to delete this blog?")) return
+
+    await fetch(`/api/blogs/${id}`, {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id }),
+    })
+
+    refreshBlogs()
+  }
+
   // Handle loading and error states
   if (blogsError || authorsError)
     return (
@@ -144,6 +187,19 @@ export default function Home() {
   const blogs = blogsData.blogs
   const authors = authorsData.author
 
+  // handles the spinning refresh button
+  const handelBlogRefresh = async() => {
+    setLoadingBlogs(true);
+    await refreshBlogs();
+    setLoadingBlogs(false);
+  }
+
+  const handelAuthorRefresh = async() => {
+    setLoadingAuthors(true);
+    await refreshAuthors();
+    setLoadingAuthors(false);
+  }
+
   return (
     <div className="min-h-screen bg-background">
       <div className="container mx-auto px-4 py-8 max-w-7xl">
@@ -165,11 +221,13 @@ export default function Home() {
             {creatingBlog && (
               <Card className="border-primary/20">
                 <CardHeader>
-                  <CardTitle className="text-lg">Create New Blog</CardTitle>
-                  <CardDescription>Fill in the details and select an author</CardDescription>
+                  <CardTitle className="text-lg">{blogId ? "Edit Blog" : "Create New Blog"}</CardTitle>
+                  <CardDescription>
+                    {blogId ? "Update blog information" : "Fill in the details and select an author"}
+                  </CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <form onSubmit={createBlog} className="space-y-4">
+                  <form onSubmit={blogId ? editBlog : createBlog} className="space-y-4">
                     <div className="space-y-2">
                       <Label htmlFor="blog-title">Title</Label>
                       <Input
@@ -194,39 +252,41 @@ export default function Home() {
                       />
                     </div>
 
-                    <div className="space-y-2">
-                      <Label>Select Author</Label>
-                      {authors.length === 0 ? (
-                        <p className="text-sm text-muted-foreground">No authors available. Create one first!</p>
-                      ) : (
-                        <div className="space-y-2 max-h-48 overflow-y-auto border rounded-md p-2">
-                          {authors.map((author) => (
-                            <button
-                              key={author.id}
-                              type="button"
-                              onClick={() => setSelectedAuthorId(author.id)}
-                              className={`w-full text-left p-3 rounded-md border transition-colors ${
-                                selectedAuthorId === author.id
-                                  ? "border-primary bg-primary/10"
-                                  : "border-border hover:border-primary/50"
-                              }`}
-                            >
-                              <div className="flex items-center justify-between">
-                                <div>
-                                  <p className="font-medium">{author.name}</p>
-                                  <p className="text-xs text-muted-foreground">{author.email}</p>
+                    {!blogId && (
+                      <div className="space-y-2">
+                        <Label>Select Author</Label>
+                        {authors.length === 0 ? (
+                          <p className="text-sm text-muted-foreground">No authors available. Create one first!</p>
+                        ) : (
+                          <div className="space-y-2 max-h-48 overflow-y-auto border rounded-md p-2">
+                            {authors.map((author) => (
+                              <button
+                                key={author.id}
+                                type="button"
+                                onClick={() => setSelectedAuthorId(author.id)}
+                                className={`w-full text-left p-3 rounded-md border transition-colors ${
+                                  selectedAuthorId === author.id
+                                    ? "border-primary bg-primary/10"
+                                    : "border-border hover:border-primary/50"
+                                }`}
+                              >
+                                <div className="flex items-center justify-between">
+                                  <div>
+                                    <p className="font-medium">{author.name}</p>
+                                    <p className="text-xs text-muted-foreground">{author.email}</p>
+                                  </div>
+                                  {selectedAuthorId === author.id && <Check className="h-4 w-4 text-primary" />}
                                 </div>
-                                {selectedAuthorId === author.id && <Check className="h-4 w-4 text-primary" />}
-                              </div>
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
 
                     <div className="flex gap-2">
-                      <Button type="submit" className="flex-1" disabled={!selectedAuthorId}>
-                        Create Blog
+                      <Button type="submit" className="flex-1" disabled={!blogId && !selectedAuthorId}>
+                        {blogId ? "Save Changes" : "Create Blog"}
                       </Button>
                       <Button
                         type="button"
@@ -236,6 +296,7 @@ export default function Home() {
                           setTitle("")
                           setContext("")
                           setSelectedAuthorId(null)
+                          setBlogId(null)
                         }}
                       >
                         <X className="h-4 w-4" />
@@ -255,10 +316,30 @@ export default function Home() {
                 </Card>
               ) : (
                 blogs.map((b) => (
-                  <Card key={b.id} className="hover:border-primary/50 transition-colors">
+                  <Card
+                    key={b.id}
+                    className={`hover:border-primary/50 transition-colors ${blogId === b.id ? "border-primary" : ""}`}
+                  >
                     <CardHeader className="pb-3">
-                      <CardTitle className="text-lg">{b.title}</CardTitle>
-                      <CardDescription className="line-clamp-2">{b.context}</CardDescription>
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="flex-1 min-w-0">
+                          <CardTitle className="text-lg">{b.title}</CardTitle>
+                          <CardDescription className="line-clamp-2">{b.context}</CardDescription>
+                        </div>
+                        <div className="flex gap-1">
+                          <Button size="icon" variant="ghost" onClick={() => handleBlogEdit(b)} className="h-8 w-8">
+                            <Pencil className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            onClick={() => deleteBlog(b.id)}
+                            className="h-8 w-8 text-destructive hover:text-destructive"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </div>
                     </CardHeader>
                     <CardContent>
                       <div className="flex items-center gap-4 text-xs text-muted-foreground">
@@ -272,12 +353,28 @@ export default function Home() {
             </div>
 
             <div className="flex gap-2">
-              <Button variant="default" onClick={() => setCreatingBlog(!creatingBlog)} className="flex-1">
+              <Button
+                variant="default"
+                onClick={() => {
+                  setCreatingBlog(!creatingBlog)
+                  if (!creatingBlog) {
+                    setBlogId(null)
+                    setTitle("")
+                    setContext("")
+                    setSelectedAuthorId(null)
+                  }
+                }}
+                className="flex-1"
+              >
                 <Plus className="h-4 w-4 mr-2" />
                 {creatingBlog ? "Cancel" : "Add Blog"}
               </Button>
-              <Button variant="outline" onClick={() => refreshBlogs()}>
-                <RefreshCw className="h-4 w-4" />
+              <Button 
+              variant="outline" 
+              onClick={() => handelBlogRefresh()}
+              disabled={loadingBlogs}
+              >
+                <RefreshCw className= {`h-4 w-4 ${loadingBlogs ? "animate-spin" : ""}`} />
               </Button>
             </div>
           </div>
@@ -399,12 +496,13 @@ export default function Home() {
             <Button
               variant="outline"
               onClick={() => {
-                refreshAuthors()
+                handelAuthorRefresh()
               }}
               className="w-full"
+              disabled={loadingAuthors}
             >
-              <RefreshCw className="h-4 w-4 mr-2" />
-              Refresh Authors
+              <RefreshCw className= {`h-4 w-4 mr-2 ${loadingAuthors ? "animate-spin" : ""}`} />
+              {loadingAuthors ? "Refreshing..." : "Refresh Authors"}
             </Button>
           </div>
         </div>
