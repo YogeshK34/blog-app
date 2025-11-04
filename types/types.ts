@@ -1,28 +1,14 @@
-// type definitions for Blogs and Authors 
-type Author = {
-    id: number;
-    name: string;
-    email: string;
-    createdAt: number;
+export interface Authors {
+  id: number
+  name: string
+  email: string
+  createdAt: string
 }
 
-type Blog = {
-    id: number;
-    title: string;
-    context: string;
-    publishedAt: number;
-    authorId: number;
-    author: Authors
+export interface Blogs {
+  id: number
+  title: string
+  context: string
+  publishedAt: string
+  authorId: number
 }
-
-// fetch the Authors with their blogs, efficient for separate Authors page
-type AuthorWithBlogs = {
-    id: number;
-    name: string;
-    email: string;
-    createdAt: number;
-    blog: Blog[]
-}
-
-export type Blogs = Blog;
-export type Authors = Author;
