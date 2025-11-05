@@ -7,7 +7,8 @@ import { NextResponse } from "next/server"
 export async function GET() {
     try {
         const blogs = await prisma.blogs.findMany({
-            orderBy : {publishedAt: "asc"}
+            orderBy : {publishedAt: "asc"},
+            include: {author: true}
         })
         return NextResponse.json({
             message: "You're Blogs",

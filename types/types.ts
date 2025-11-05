@@ -11,4 +11,5 @@ export interface Blogs {
   context: string
   publishedAt: string
   authorId: number
+  author: Authors
 }

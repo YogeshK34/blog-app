@@ -358,7 +358,8 @@ export default function Home() {
                     <CardContent>
                       <div className="flex items-center gap-4 text-xs text-muted-foreground">
                         <span>Published: {new Date(b.publishedAt).toLocaleDateString()}</span>
-                        <span>Author ID: {b.authorId}</span>
+                        <span>Author's Name: {b.author.name}</span>
+                        <span>Author's Email: {b.author.email}</span>
                       </div>
                     </CardContent>
                   </Card>
@@ -366,31 +367,33 @@ export default function Home() {
               )}
             </div>
 
-            <div className="flex gap-2">
-              <Button
-                variant="default"
-                onClick={() => {
-                  setCreatingBlog(!creatingBlog)
-                  if (!creatingBlog) {
-                    setBlogId(null)
-                    setTitle("")
-                    setContext("")
-                    setSelectedAuthorId(null)
-                  }
-                }}
-                className="flex-1"
-              >
-                <Plus className="h-4 w-4 mr-2" />
-                {creatingBlog ? "Cancel" : "Add Blog"}
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => handelBlogRefresh()}
-                disabled={loadingBlogs}
-              >
-                <RefreshCw className={`h-4 w-4 ${loadingBlogs ? "animate-spin" : ""}`} />
-              </Button>
-            </div>
+            <Button
+              variant="outline"
+              onClick={() => handelBlogRefresh()}
+              disabled={loadingBlogs}
+              className="w-full flex-1"
+            >
+              <RefreshCw className={`h-4 w-4 ${loadingBlogs ? "animate-spin" : ""}`}></RefreshCw>
+              {loadingBlogs ? "Refreshing Blogs..." : "Refresh Blogs"}
+            </Button>
+
+            <Button
+              variant="default"
+              onClick={() => {
+                setCreatingBlog(!creatingBlog)
+                if (!creatingBlog) {
+                  setBlogId(null)
+                  setTitle("")
+                  setContext("")
+                  setSelectedAuthorId(null)
+                }
+              }}
+              className="w-full"
+            >
+              <Plus className="h-4 w-4 mr-2" />
+              Add Blog
+            </Button>
+
           </div>
 
           {/* Authors Section */}
@@ -461,70 +464,70 @@ export default function Home() {
               disabled={loadingAuthors}
             >
               <RefreshCw className={`h-4 w-4 mr-2 ${loadingAuthors ? "animate-spin" : ""}`} />
-              {loadingAuthors ? "Refreshing..." : "Refresh Authors"}
+              {loadingAuthors ? "Refreshing Authors..." : "Refresh Authors"}
             </Button>
-            
-            <Button className="w-full flex-1" onClick={() => { setAuthorsFormOpen(true)} }>
+
+            <Button className="w-full flex-1" onClick={() => { setAuthorsFormOpen(true) }}>
               <Plus className="h-4 w-4 mr-2" />
               Add Author
             </Button>
             <div>
               {authorsFormOpen && (
-                  <Card className="border-primary/20">
-                    <CardHeader>
-                      <CardTitle className="text-lg">{authorId ? "Edit Author" : "Create Author"}</CardTitle>
-                      <CardDescription>
-                        {authorId ? "Update author information" : "Add a new author to your blog"}
-                      </CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                      <form onSubmit={authorId ? updateAuthor : createAuthor} className="space-y-4">
-                        <div className="space-y-2">
-                          <Label htmlFor="name">Name</Label>
-                          <Input
-                            id="name"
-                            type="text"
-                            placeholder="Enter author name"
-                            value={name}
-                            onChange={(e) => setName(e.target.value)}
-                            required
-                          />
-                        </div>
+                <Card className="border-primary/20">
+                  <CardHeader>
+                    <CardTitle className="text-lg">{authorId ? "Edit Author" : "Create Author"}</CardTitle>
+                    <CardDescription>
+                      {authorId ? "Update author information" : "Add a new author to your blog"}
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <form onSubmit={authorId ? updateAuthor : createAuthor} className="space-y-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="name">Name</Label>
+                        <Input
+                          id="name"
+                          type="text"
+                          placeholder="Enter author name"
+                          value={name}
+                          onChange={(e) => setName(e.target.value)}
+                          required
+                        />
+                      </div>
 
-                        <div className="space-y-2">
-                          <Label htmlFor="email">Email</Label>
-                          <Input
-                            id="email"
-                            type="email"
-                            placeholder="Enter author email"
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                            required
-                          />
-                        </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="email">Email</Label>
+                        <Input
+                          id="email"
+                          type="email"
+                          placeholder="Enter author email"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          required
+                        />
+                      </div>
 
-                        <div className="flex gap-2">
-                          <Button type="submit" className="flex-1">
-                            {authorId ? "Save Changes" : "Create Author"}
-                          </Button>
-                          {/* {authorId && ( */}
-                            <Button
-                              type="button"
-                              variant="outline"
-                              onClick={() => {
-                                setAuthorId(null)
-                                setName("")
-                                setEmail("")
-                                setAuthorsFormOpen(false)
-                              }}
-                            >
-                              <X className="h-4 w-4" />
-                            </Button>
-                          {/* // )} */}
-                        </div>
-                      </form>
-                    </CardContent>
-                  </Card>
+                      <div className="flex gap-2">
+                        <Button type="submit" className="flex-1">
+                          {authorId ? "Save Changes" : "Create Author"}
+                        </Button>
+                        {/* {authorId && ( */}
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => {
+                            setAuthorId(null)
+                            setName("")
+                            setEmail("")
+                            setAuthorsFormOpen(false)
+                          }}
+                        >
+                          <X className="h-4 w-4" />
+                        </Button>
+                        {/* // )} */}
+                      </div>
+                    </form>
+                  </CardContent>
+                </Card>
                 // </div>
               )}
             </div>
