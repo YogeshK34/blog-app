@@ -10,7 +10,18 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Pencil, Trash2, X, RefreshCw, BookOpen, Users, Plus, Check } from "lucide-react"
-import toast from "react-hot-toast"
+import { toast } from "sonner"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
+
 
 // A simple reusable fetcher function
 const fetcher = (url: string) => fetch(url).then((res) => res.json())
@@ -24,9 +35,11 @@ export default function Home() {
   const [title, setTitle] = useState<string>("")
   const [context, setContext] = useState<string>("")
   const [selectedAuthorId, setSelectedAuthorId] = useState<number | null>(null)
-  const [loadingBlogs, setLoadingBlogs] = useState<boolean>(false);
-  const [loadingAuthors, setLoadingAuthors] = useState<boolean>(false);
-  const [authorsFormOpen, setAuthorsFormOpen] = useState<boolean>(false);
+  const [loadingBlogs, setLoadingBlogs] = useState<boolean>(false)
+  const [loadingAuthors, setLoadingAuthors] = useState<boolean>(false)
+  const [authorsFormOpen, setAuthorsFormOpen] = useState<boolean>(false)
+  const [authorToDelete, setAuthorToDelete] = useState<number | null>(null)
+  const [blogToDelete, setBlogToDelete] = useState<number | null>(null)
 
   // ✅ Fetch blogs and authors with SWR
   const { data: blogsData, error: blogsError, mutate: refreshBlogs } = useSWR<{ blogs: Blogs[] }>("/api/blogs", fetcher)
@@ -88,11 +101,17 @@ export default function Home() {
   }
 
   // delete author function
+  // const [authorToDelete, setAuthorToDelete] = useState<number | null>(null);
+
   const deleteAuthor = async (id: number) => {
-    if (!confirm("Are you sure you want to delete this author?")) return;
+    setAuthorToDelete(id);
+  };
+
+  const confirmDeleteAuthor = async () => {
+    if (authorToDelete === null) return;
 
     try {
-      const res = await fetch(`/api/author/${id}`, {
+      const res = await fetch(`/api/author/${authorToDelete}`, {
         method: "DELETE",
       });
 
@@ -109,7 +128,9 @@ export default function Home() {
     /* eslint-disable */
     catch (error: any) {
       console.error("In catch block with error:", error);
-      toast.error("Cannot delete author because they still have blogs. Delete their blogs first")
+      toast.error("Cannot delete author because they still have blogs. Delete their blogs first");
+    } finally {
+      setAuthorToDelete(null);
     }
   };
 
@@ -127,7 +148,7 @@ export default function Home() {
       body: JSON.stringify({ authorId: selectedAuthorId, title, context }),
     })
 
-    // Reset form and close
+    // Reset form fields, and close the form 
     setTitle("")
     setContext("")
     setSelectedAuthorId(null)
@@ -164,17 +185,36 @@ export default function Home() {
     refreshBlogs()
   }
 
-  const deleteBlog = async (id: number) => {
-    if (!confirm("Are you sure you want to delete this blog?")) return
+const deleteBlog = async (id: number) => {
+  setBlogToDelete(id);
+};
 
-    await fetch(`/api/blogs/${id}`, {
+const confirmDeleteBlog = async () => {
+  if (blogToDelete === null) return;
+
+  try {
+    const res = await fetch(`/api/blogs/${blogToDelete}`, {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id }),
-    })
+      body: JSON.stringify({ id: blogToDelete }),
+    });
 
-    refreshBlogs()
+    const data = await res.json().catch(() => ({}));
+
+    if (!res.ok) {
+      console.log("Throwing error:", data);
+      throw data;
+    }
+
+    toast.success(data.message || "Blog deleted successfully!");
+    refreshBlogs();
+  } catch (error: any) {
+    console.error("Error deleting blog:", error);
+    toast.error(error.message || "Failed to delete blog");
+  } finally {
+    setBlogToDelete(null);
   }
+};
 
   // Handle loading and error states
   if (blogsError || authorsError)
@@ -534,6 +574,39 @@ export default function Home() {
           </div>
         </div>
       </div>
+
+      {/* Author delete dialog */}
+      <AlertDialog open={authorToDelete !== null} onOpenChange={() => setAuthorToDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete this author. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={() => { confirmDeleteAuthor() }}>Delete</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Blog delete dialog */}
+      <AlertDialog open={blogToDelete !== null} onOpenChange={() => setBlogToDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete this blog. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={() => { confirmDeleteBlog() }}>Delete</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
+
   )
 }
