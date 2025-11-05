@@ -60,32 +60,48 @@ export async function PUT(
     };
 };
 
-// DELETE handler 
+
 export async function DELETE(
-    request: Request,
-    params: { params: Promise<{ id: string }> }
+  request: Request,
+  { params }: { params: Promise<{ id: string }> }
 ) {
-    const { id } = await params.params;
-    try {
-        const deleteAuthor = await prisma.author.delete({
-            where: { id: Number(id) }
-        });
-        return NextResponse.json({
-            message: `Author with id ${id} deleted successfully`,
-            deleteAuthor
-        });
-    } catch (error) {
-        console.error(error);
-        if (error instanceof Prisma.PrismaClientKnownRequestError &&
-            error.code === "P2003") {
-            return NextResponse.json({
-                "message": "Cannot delete author because they still have blogs. Delete their blogs first."
-            }
-            )
-        }
-        return NextResponse.json({
-            message: `Failed to delete Author with id ${id}`,
-            status: 500
-        });
-    };
-};
+  const { id } = await params;
+
+  const numericId = Number(id);
+  if (isNaN(numericId)) {
+    return NextResponse.json(
+      { code: "INVALID_ID", message: "Invalid author ID" },
+      { status: 400 }
+    );
+  }
+
+  try {
+    const deletedAuthor = await prisma.author.delete({
+      where: { id: numericId },
+    });
+
+    return NextResponse.json({
+      message: `Author with id ${id} deleted successfully`,
+      deletedAuthor,
+    });
+  } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2003"
+    ) {
+      return NextResponse.json(
+        {
+          code: "P2003",
+          message:
+            "Cannot delete author because they still have blogs. Delete their blogs first.",
+        },
+        { status: 400 }
+      );
+    }
+
+    return NextResponse.json(
+      { message: "Internal server error", error },
+      { status: 500 }
+    );
+  }
+}
