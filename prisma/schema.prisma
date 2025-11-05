@@ -29,5 +29,5 @@ model Blogs {
  context     String 
  publishedAt DateTime @default(now())
  authorId    Int 
- author      Author   @relation(fields: [authorId], references: [id])
+ author      Author   @relation(fields: [authorId], references: [id], onDelete: Cascade)
 }
