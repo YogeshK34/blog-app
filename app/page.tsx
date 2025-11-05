@@ -123,7 +123,8 @@ export default function Home() {
       }
 
       toast.success(data.message || "Author deleted successfully!");
-      refreshAuthors?.();
+      refreshAuthors();
+      refreshBlogs();
     }
     /* eslint-disable */
     catch (error: any) {
@@ -581,7 +582,7 @@ const confirmDeleteBlog = async () => {
           <AlertDialogHeader>
             <AlertDialogTitle>Are you sure?</AlertDialogTitle>
             <AlertDialogDescription>
-              This will permanently delete this author. This action cannot be undone.
+              This will permanently delete this author & associated data with it. This action cannot be undone.Do you want to proceed
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

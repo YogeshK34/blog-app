@@ -1,7 +1,6 @@
 // import { GET } from "../route";
 
 import prisma from "@/lib/prisma";
-import { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 
 // Dynamic route for GET, PUT & DELETE handlers 
@@ -61,6 +60,7 @@ export async function PUT(
 };
 
 
+// DELETE hanlder
 export async function DELETE(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
@@ -85,19 +85,7 @@ export async function DELETE(
       deletedAuthor,
     });
   } catch (error) {
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2003"
-    ) {
-      return NextResponse.json(
-        {
-          code: "P2003",
-          message:
-            "Cannot delete author because they still have blogs. Delete their blogs first.",
-        },
-        { status: 400 }
-      );
-    }
+    console.error(error);
 
     return NextResponse.json(
       { message: "Internal server error", error },
