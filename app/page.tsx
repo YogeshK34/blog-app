@@ -26,6 +26,7 @@ export default function Home() {
   const [selectedAuthorId, setSelectedAuthorId] = useState<number | null>(null)
   const [loadingBlogs, setLoadingBlogs] = useState<boolean>(false);
   const [loadingAuthors, setLoadingAuthors] = useState<boolean>(false);
+  const [authorsFormOpen, setAuthorsFormOpen] = useState<boolean>(false);
 
   // ✅ Fetch blogs and authors with SWR
   const { data: blogsData, error: blogsError, mutate: refreshBlogs } = useSWR<{ blogs: Blogs[] }>("/api/blogs", fetcher)
@@ -45,6 +46,7 @@ export default function Home() {
       body: JSON.stringify({ name, email }),
     })
 
+    setAuthorsFormOpen(false)
     setName("")
     setEmail("")
 
@@ -69,6 +71,7 @@ export default function Home() {
     })
 
     // after updating clear the form fields & refresh the authors
+    setAuthorsFormOpen(false)
     setName("")
     setEmail("")
     setAuthorId(null)
@@ -398,62 +401,6 @@ export default function Home() {
               <span className="ml-auto text-sm text-muted-foreground">{authors.length} total</span>
             </div>
 
-            {/* Author Form */}
-            <Card className="border-primary/20">
-              <CardHeader>
-                <CardTitle className="text-lg">{authorId ? "Edit Author" : "Create Author"}</CardTitle>
-                <CardDescription>
-                  {authorId ? "Update author information" : "Add a new author to your blog"}
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <form onSubmit={authorId ? updateAuthor : createAuthor} className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="name">Name</Label>
-                    <Input
-                      id="name"
-                      type="text"
-                      placeholder="Enter author name"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      required
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="email">Email</Label>
-                    <Input
-                      id="email"
-                      type="email"
-                      placeholder="Enter author email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      required
-                    />
-                  </div>
-
-                  <div className="flex gap-2">
-                    <Button type="submit" className="flex-1">
-                      {authorId ? "Save Changes" : "Create Author"}
-                    </Button>
-                    {authorId && (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => {
-                          setAuthorId(null)
-                          setName("")
-                          setEmail("")
-                        }}
-                      >
-                        <X className="h-4 w-4" />
-                      </Button>
-                    )}
-                  </div>
-                </form>
-              </CardContent>
-            </Card>
-
             {/* Authors List */}
             <div className="space-y-3">
               {authors.length === 0 ? (
@@ -483,6 +430,7 @@ export default function Home() {
                             variant="ghost"
                             onClick={() => {
                               handleEdit(a)
+                              setAuthorsFormOpen(true)
                             }}
                             className="h-8 w-8"
                           >
@@ -515,6 +463,71 @@ export default function Home() {
               <RefreshCw className={`h-4 w-4 mr-2 ${loadingAuthors ? "animate-spin" : ""}`} />
               {loadingAuthors ? "Refreshing..." : "Refresh Authors"}
             </Button>
+            
+            <Button className="w-full flex-1" onClick={() => { setAuthorsFormOpen(true)} }>
+              <Plus className="h-4 w-4 mr-2" />
+              Add Author
+            </Button>
+            <div>
+              {authorsFormOpen && (
+                  <Card className="border-primary/20">
+                    <CardHeader>
+                      <CardTitle className="text-lg">{authorId ? "Edit Author" : "Create Author"}</CardTitle>
+                      <CardDescription>
+                        {authorId ? "Update author information" : "Add a new author to your blog"}
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <form onSubmit={authorId ? updateAuthor : createAuthor} className="space-y-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="name">Name</Label>
+                          <Input
+                            id="name"
+                            type="text"
+                            placeholder="Enter author name"
+                            value={name}
+                            onChange={(e) => setName(e.target.value)}
+                            required
+                          />
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label htmlFor="email">Email</Label>
+                          <Input
+                            id="email"
+                            type="email"
+                            placeholder="Enter author email"
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            required
+                          />
+                        </div>
+
+                        <div className="flex gap-2">
+                          <Button type="submit" className="flex-1">
+                            {authorId ? "Save Changes" : "Create Author"}
+                          </Button>
+                          {/* {authorId && ( */}
+                            <Button
+                              type="button"
+                              variant="outline"
+                              onClick={() => {
+                                setAuthorId(null)
+                                setName("")
+                                setEmail("")
+                                setAuthorsFormOpen(false)
+                              }}
+                            >
+                              <X className="h-4 w-4" />
+                            </Button>
+                          {/* // )} */}
+                        </div>
+                      </form>
+                    </CardContent>
+                  </Card>
+                // </div>
+              )}
+            </div>
           </div>
         </div>
       </div>
