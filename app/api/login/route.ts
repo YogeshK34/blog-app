@@ -22,7 +22,7 @@ export async function POST(request: NextRequest) {
         const author = await prisma.author.findUnique({ where: { email } });
         if (!author) {
             return NextResponse.json(
-                { error: "Invalid credentials" },
+                { error: "We couldn’t find an account with that email. Try signing up first!" },
                 { status: 401 }
             );
         }
