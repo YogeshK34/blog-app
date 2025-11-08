@@ -279,10 +279,13 @@ export default function BlogManager() {
       <div className="flex min-h-screen w-full bg-background">
         <Sidebar variant="sidebar" collapsible="icon">
           <SidebarHeader>
-            <div className="flex items-center justify-between px-2 py-2">
-              <BookOpen className="h-5 w-5 text-primary" />
-              <SidebarTrigger className="hover:bg-accent hover:scale-110 transition-all" />
-            </div>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarTrigger className="w-full h-full flex items-center justify-between px-2 py-2 hover:bg-accent transition-all">
+                  <BookOpen className="h-5 w-5 text-primary" />
+                </SidebarTrigger>
+              </SidebarMenuItem>
+            </SidebarMenu>
           </SidebarHeader>
 
           <SidebarContent>
@@ -369,14 +372,20 @@ export default function BlogManager() {
 
         <SidebarInset>
           {/* Header with trigger button */}
-          <header className="sticky top-0 z-10 flex h-14 items-center gap-2 border-b bg-background px-4">
+          <header className="sticky top-0 z-10 flex h-14 items-center justify-between border-b bg-background px-4">
+            {/* Left side â€” title */}
             <div className="flex items-center gap-2">
               <BookOpen className="h-5 w-5 text-primary" />
               <h1 className="text-lg font-semibold">Blog Management</h1>
             </div>
-            <div className="ml-auto text-muted-foreground">Welcome back, {currentUser?.name || "User"}!</div>
-            <ThemeToggle />
+
+            {/* Right side â€” welcome + theme toggle */}
+            <div className="flex items-center gap-4 text-muted-foreground">
+              <span>Welcome back, {currentUser?.name || "User"}!</span>
+              <ThemeToggle />
+            </div>
           </header>
+
 
           {/* Main content */}
           <main className="flex-1 overflow-auto p-4 md:p-6">
