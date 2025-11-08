@@ -10,7 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { Pencil, Trash2, X, RefreshCw, BookOpen, Plus, LogOut } from "lucide-react"
+import { Pencil, Trash2, X, RefreshCw, BookOpen, Plus, LogOut, Settings, User, FileText } from "lucide-react"
 import { toast } from "sonner"
 import {
   AlertDialog,
@@ -22,23 +22,34 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarInset,
+  SidebarMenu,
+  SidebarMenuItem,
+  SidebarMenuButton,
+  SidebarProvider,
+  SidebarRail,
+  SidebarTrigger,
+} from "@/components/animate-ui/components/radix/sidebar"
+import ThemeToggle from "@/components/theme-toggle"
 
+const fetcher = (url: string) =>
+  fetch(url, { credentials: "include" }).then((res) => {
+    if (!res.ok) throw new Error("Failed to fetch")
+    return res.json()
+  })
 
-// A simple reusable fetcher function
-// I think it now also checks the credentials as it had the field, 
-// and also if that fails, it returns an error, I added a toast.error()
-// for better UI
-const fetcher = (url: string) => fetch(url, { credentials: 'include' }).then((res) => {
-  if (!res.ok) throw new Error("Failed to fetch"),
-    toast.error("Failed to Fetch!")
-  return res.json();
-});
-
-export default function Home() {
-  const router = useRouter();
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
-  const [isCheckingAuth, setIsCheckingAuth] = useState<boolean>(true);
-  const [currentUser, setCurrentUser] = useState<Authors | null>(null);
+export default function BlogManager() {
+  const router = useRouter()
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false)
+  const [isCheckingAuth, setIsCheckingAuth] = useState<boolean>(true)
+  const [currentUser, setCurrentUser] = useState<Authors | null>(null)
 
   // blog states
   const [blogId, setBlogId] = useState<number | null>(null)
@@ -48,211 +59,182 @@ export default function Home() {
   const [loadingBlogs, setLoadingBlogs] = useState<boolean>(false)
   const [blogToDelete, setBlogToDelete] = useState<number | null>(null)
 
+  // Fetch blogs only if authenticated with SWR
+  const {
+    data: blogsData,
+    error: blogsError,
+    mutate: refreshBlogs,
+  } = useSWR<{ blogs: Blogs[] }>(isAuthenticated ? "/api/blogs" : null, fetcher)
 
-  // check authentication on mount
   useEffect(() => {
     async function checkAuth() {
       try {
-        const res = await fetch("/api/me",
-          { credentials: "include" });
+        const res = await fetch("/api/me", { credentials: "include" })
 
         if (!res.ok) {
-          router.push("/register");
-          return;
+          router.push("/register")
+          return
         }
 
-        const data = await res.json();
-        setCurrentUser(data.author);
-        setIsAuthenticated(true);
+        const data = await res.json()
+        setCurrentUser(data.author)
+        setIsAuthenticated(true)
       } catch (error) {
-        console.error("Auth check failed: ", error);
-        toast.error("Auth check failed, redirecting you to login");
+        console.error("Auth check failed: ", error)
+        toast.error("Auth check failed, redirecting you to login")
         setTimeout(() => {
-          router.push("/login");
-        }, 1000);
+          router.push("/login")
+        }, 1000)
       } finally {
-        setIsCheckingAuth(false);
+        setIsCheckingAuth(false)
       }
     }
-    checkAuth();
+    checkAuth()
   }, [router])
 
-  // ✅ Fetch blogs only if authenticated with SWR
-  const { data: blogsData, error: blogsError, mutate: refreshBlogs } = useSWR<{ blogs: Blogs[] }>(isAuthenticated ? "/api/blogs" : null, fetcher);
-
-  // handle Logout
+  // Handle Logout
   const handleLogout = async () => {
     try {
-      const res = await fetch ("/api/logout", {
+      const res = await fetch("/api/logout", {
         method: "POST",
-        credentials: "include"
-      });
+        credentials: "include",
+      })
 
-      if(res.ok){
-        toast.success("Logged out successfully!");
-        router.push("/login");
+      if (res.ok) {
+        toast.success("Logged out successfully!")
+        router.push("/login")
       }
-    } catch (error) {
-      toast.error("Logout failed");
+      /* eslint-disable */
+    } catch (error: any) {
+      toast.error("Logout failed")
     }
-  };
+  }
 
-
-  // create blog (using current user's Id)
+  // Create blog (using current user's Id)
   const createBlog = async (e: React.FormEvent) => {
-    e.preventDefault();
+    e.preventDefault()
 
     if (!currentUser) {
-      toast.error("User not found!");
-      return;
+      toast.error("User not found!")
+      return
     }
 
     try {
       const res = await fetch("/api/blogs", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify({ authorId: currentUser.id, title, context }),
-    })
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ authorId: currentUser.id, title, context }),
+      })
 
-    const data = await res.json();
+      const data = await res.json()
 
-    if (!res.ok) {
-      throw new Error(data.error || "Failed to create blog");
-    }
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to create blog")
+      }
 
-    toast.success("Blog created successfully!");
-    // Reset form fields 
-    setTitle("")
-    setContext("")
-    setCreatingBlog(false)
-    refreshBlogs()
-    
-    /* eslint-disable */
+      toast.success("Blog created successfully!")
+      // Reset form fields
+      setTitle("")
+      setContext("")
+      setCreatingBlog(false)
+      refreshBlogs()
+
+      /* eslint-disable */
     } catch (error: any) {
-      toast.error(error.message || "Failed to create blog");
+      toast.error(error.message || "Failed to create blog")
     }
-  };
+  }
 
-
-  // edit blog
+  // Edit blog
   const handleBlogEdit = (blog: Blogs) => {
-    // only allow editing own blogs 
+    // Only allow editing own blogs
     if (blog.authorId !== currentUser?.id) {
-      toast.error("You can only edit your own blogs!");
-      return;
+      toast.error("You can only edit your own blogs!")
+      return
     }
     setBlogId(blog.id)
     setTitle(blog.title)
     setContext(blog.context)
     setCreatingBlog(true) // Show the form
-  };
+  }
 
   const editBlog = async (e: React.FormEvent) => {
     e.preventDefault()
 
     if (!blogId) {
-      toast.error("No blog selected!");
-      return;
+      toast.error("No blog selected!")
+      return
     }
-    
+
     try {
-      const res =  await fetch(`/api/blogs/${blogId}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title, context }),
-      credentials: "include"
-    });
+      const res = await fetch(`/api/blogs/${blogId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, context }),
+        credentials: "include",
+      })
 
-    const data = await res.json();
-    
-    if(!res.ok) {
-      throw new Error(data.error || "Failed to update blog!")
+      const data = await res.json()
+
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to update blog!")
+      }
+
+      toast.success("Blog updated successfully!")
+      // Reset form fields & refresh blogs
+      setTitle("")
+      setContext("")
+      setBlogId(null)
+      setCreatingBlog(false)
+      refreshBlogs()
+    } catch (error: any) {
+      toast.error(error.message || "Failed to update a blog")
     }
+  }
 
-    toast.success("Blog updated successfully!");
-    // Reset form fields & refresh blogs
-    setTitle("")
-    setContext("")
-    setBlogId(null)
-    setCreatingBlog(false)
-    refreshBlogs()
-
-    } catch (error : any) {
-      toast.error(error.message || "Failed to update a blog");
+  // Delete blog
+  const deleteBlog = async (blog: Blogs) => {
+    // Only allow deleting own blogs
+    if (blog.authorId !== currentUser?.id) {
+      toast.error("You can only delete your own blogs!")
+      return
     }
-  };
+    setBlogToDelete(blog.id)
+  }
 
-
-  // delete blog 
-  const deleteBlog = async(blog: Blogs) => {
-
-    // only allow deleting own blogs 
-    if(blog.authorId !== currentUser?.id) {
-      toast.error("You can only delete your own blogs!");
-      return;
-    }
-    setBlogToDelete(blog.id);
-  };
-
-  const confirmDeleteBlog = async() => {
-    if(blogToDelete === null) return;
+  const confirmDeleteBlog = async () => {
+    if (blogToDelete === null) return
 
     try {
       const res = await fetch(`/api/blogs/${blogToDelete}`, {
         method: "DELETE",
         credentials: "include",
-      });
+      })
 
-      const data = await res.json();
+      const data = await res.json()
 
-      if(!res.ok) {
-        throw new Error(data.error || "Failed to delete the blog");
-      };
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to delete the blog")
+      }
 
       toast.success("Blog deleted successfully!")
-      refreshBlogs();
-    } catch(error: any) {
-      toast.error(error.message || "Failed to delete blog!");
+      refreshBlogs()
+    } catch (error: any) {
+      toast.error(error.message || "Failed to delete blog!")
     } finally {
-      setBlogToDelete(null);
+      setBlogToDelete(null)
     }
-  };
-
-  // // Handle loading and error states
-  // if (blogsError || authorsError)
-  //   return (
-  //     <div className="min-h-screen bg-background flex items-center justify-center">
-  //       <Card className="border-destructive">
-  //         <CardHeader>
-  //           <CardTitle className="text-destructive">Error</CardTitle>
-  //           <CardDescription>Failed to load data</CardDescription>
-  //         </CardHeader>
-  //       </Card>
-  //     </div>
-  //   )
-
-  if (!blogsData)
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="flex items-center gap-3 text-muted-foreground">
-          <RefreshCw className="h-5 w-5 animate-spin" />
-          <span className="text-sm">Loading...</span>
-        </div>
-      </div>
-    )
-
-  const blogs = blogsData.blogs || [];
-  // const authors = authorsData.author
-
-  // handles the spinning refresh button
-  const handelBlogRefresh = async () => {
-    setLoadingBlogs(true);
-    await refreshBlogs();
-    setLoadingBlogs(false);
   }
 
-   // Handle errors
+  // Handles the spinning refresh button
+  const handelBlogRefresh = async () => {
+    setLoadingBlogs(true)
+    await refreshBlogs()
+    setLoadingBlogs(false)
+  }
+
+  // Handle errors
   if (blogsError) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -266,10 +248,22 @@ export default function Home() {
           </CardContent>
         </Card>
       </div>
-    );
+    )
   }
 
- if (isCheckingAuth) {
+  if (!blogsData)
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="flex items-center gap-3 text-muted-foreground">
+          <RefreshCw className="h-5 w-5 animate-spin" />
+          <span className="text-sm">Loading...</span>
+        </div>
+      </div>
+    )
+
+  const blogs = blogsData.blogs || []
+
+  if (isCheckingAuth) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="flex items-center gap-3 text-muted-foreground">
@@ -277,184 +271,267 @@ export default function Home() {
           <span className="text-sm">Checking authentication...</span>
         </div>
       </div>
-    );
+    )
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="container mx-auto px-4 py-8 max-w-7xl">
-        {/* Header with user info and logout */}
-        <div className="mb-8 flex items-center justify-between">
-          <div>
-            <h1 className="text-4xl font-bold tracking-tight mb-2">Blog Management</h1>
-            <p className="text-muted-foreground">
-              Welcome back, {currentUser?.name || "User"}!
-            </p>
-          </div>
-          <Button variant="outline" onClick={handleLogout}>
-            <LogOut className="h-4 w-4 mr-2" />
-            Logout
-          </Button>
-        </div>
+    <SidebarProvider defaultOpen={true}>
+      <div className="flex min-h-screen w-full bg-background">
+        <Sidebar variant="sidebar" collapsible="icon">
+          <SidebarHeader>
+            <div className="flex items-center justify-between px-2 py-2">
+              <BookOpen className="h-5 w-5 text-primary" />
+              <SidebarTrigger className="hover:bg-accent hover:scale-110 transition-all" />
+            </div>
+          </SidebarHeader>
 
-        <div className="space-y-4">
-          <div className="flex items-center gap-2 mb-4">
-            <BookOpen className="h-5 w-5 text-primary" />
-            <h2 className="text-2xl font-semibold">My Blogs</h2>
-            <span className="ml-auto text-sm text-muted-foreground">
-              {blogs.length} total
-            </span>
-          </div>
+          <SidebarContent>
+            <SidebarGroup>
+              <SidebarGroupLabel>Navigation</SidebarGroupLabel>
+              <SidebarMenu>
+                <SidebarMenuItem>
+                  <SidebarMenuButton tooltip="Dashboard">
+                    <BookOpen className="h-4 w-4" />
+                    <span>Dashboard</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton tooltip="All Blogs" isActive>
+                    <FileText className="h-4 w-4" />
+                    <span>All Blogs</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    tooltip="Create New Blog"
+                    onClick={() => {
+                      setCreatingBlog(true)
+                      setBlogId(null)
+                      setTitle("")
+                      setContext("")
+                    }}
+                  >
+                    <Plus className="h-4 w-4" />
+                    <span>Create New</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              </SidebarMenu>
+            </SidebarGroup>
 
-          {/* Blog Form */}
-          {creatingBlog && (
-            <Card className="border-primary/20">
-              <CardHeader>
-                <CardTitle className="text-lg">
-                  {blogId ? "Edit Blog" : "Create New Blog"}
-                </CardTitle>
-                <CardDescription>
-                  {blogId ? "Update blog information" : "Fill in the details to create a blog"}
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <form onSubmit={blogId ? editBlog : createBlog} className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="blog-title">Title</Label>
-                    <Input
-                      id="blog-title"
-                      type="text"
-                      placeholder="Enter blog title"
-                      value={title}
-                      onChange={(e) => setTitle(e.target.value)}
-                      required
-                    />
-                  </div>
+            <SidebarGroup>
+              <SidebarGroupLabel>Account</SidebarGroupLabel>
+              <SidebarMenu>
+                <SidebarMenuItem>
+                  <SidebarMenuButton tooltip="Profile Settings">
+                    <User className="h-4 w-4" />
+                    <span>Profile</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton tooltip="Application Settings">
+                    <Settings className="h-4 w-4" />
+                    <span>Settings</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              </SidebarMenu>
+            </SidebarGroup>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="blog-context">Content</Label>
-                    <Textarea
-                      id="blog-context"
-                      placeholder="Enter blog content"
-                      value={context}
-                      onChange={(e) => setContext(e.target.value)}
-                      required
-                      rows={4}
-                    />
-                  </div>
+            <SidebarGroup>
+              <SidebarGroupLabel>Statistics</SidebarGroupLabel>
+              <div className="px-3 py-2 space-y-2 group-data-[collapsible=icon]:hidden">
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">Total Blogs</span>
+                  <span className="font-semibold text-foreground">{blogs.length}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">My Blogs</span>
+                  <span className="font-semibold text-foreground">
+                    {blogs.filter((b) => b.authorId === currentUser?.id).length}
+                  </span>
+                </div>
+              </div>
+            </SidebarGroup>
+          </SidebarContent>
 
-                  <div className="flex gap-2">
-                    <Button type="submit" className="flex-1">
-                      {blogId ? "Save Changes" : "Create Blog"}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => {
-                        setCreatingBlog(false);
-                        setTitle("");
-                        setContext("");
-                        setBlogId(null);
-                      }}
-                    >
-                      <X className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </form>
-              </CardContent>
-            </Card>
-          )}
+          <SidebarFooter>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton onClick={handleLogout} tooltip="Logout from account">
+                  <LogOut className="h-4 w-4" />
+                  <span>Logout</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarFooter>
 
-          {/* Blogs List */}
-          <div className="space-y-3">
-            {blogs.length === 0 ? (
-              <Card className="border-dashed">
-                <CardContent className="pt-6">
-                  <p className="text-center text-muted-foreground text-sm">
-                    No blogs yet. Create your first blog!
-                  </p>
-                </CardContent>
-              </Card>
-            ) : (
-              blogs.map((b) => (
-                <Card
-                  key={b.id}
-                  className={`hover:border-primary/50 transition-colors ${
-                    blogId === b.id ? "border-primary" : ""
-                  }`}
-                >
-                  <CardHeader className="pb-3">
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="flex-1 min-w-0">
-                        <CardTitle className="text-lg">{b.title}</CardTitle>
-                        <CardDescription className="line-clamp-2">
-                          {b.context}
-                        </CardDescription>
-                      </div>
-                      {b.authorId === currentUser?.id && (
-                        <div className="flex gap-1">
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={() => handleBlogEdit(b)}
-                            className="h-8 w-8"
-                          >
-                            <Pencil className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={() => deleteBlog(b)}
-                            className="h-8 w-8 text-destructive hover:text-destructive"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      )}
-                    </div>
+          <SidebarRail />
+        </Sidebar>
+
+        <SidebarInset>
+          {/* Header with trigger button */}
+          <header className="sticky top-0 z-10 flex h-14 items-center gap-2 border-b bg-background px-4">
+            <div className="flex items-center gap-2">
+              <BookOpen className="h-5 w-5 text-primary" />
+              <h1 className="text-lg font-semibold">Blog Management</h1>
+            </div>
+            <div className="ml-auto text-muted-foreground">Welcome back, {currentUser?.name || "User"}!</div>
+            <ThemeToggle />
+          </header>
+
+          {/* Main content */}
+          <main className="flex-1 overflow-auto p-4 md:p-6">
+            <div className="mx-auto max-w-5xl space-y-6">
+              {/* Blog Form */}
+              {creatingBlog && (
+                <Card className="border-primary/20">
+                  <CardHeader>
+                    <CardTitle className="text-lg">{blogId ? "Edit Blog" : "Create New Blog"}</CardTitle>
+                    <CardDescription>
+                      {blogId ? "Update blog information" : "Fill in the details to create a blog"}
+                    </CardDescription>
                   </CardHeader>
                   <CardContent>
-                    <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                      <span>
-                        Published: {new Date(b.publishedAt).toLocaleDateString()}
-                      </span>
-                      <span>By: {b.author.name}</span>
-                    </div>
+                    <form onSubmit={blogId ? editBlog : createBlog} className="space-y-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="blog-title">Title</Label>
+                        <Input
+                          id="blog-title"
+                          type="text"
+                          placeholder="Enter blog title"
+                          value={title}
+                          onChange={(e) => setTitle(e.target.value)}
+                          required
+                        />
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="blog-context">Content</Label>
+                        <Textarea
+                          id="blog-context"
+                          placeholder="Enter blog content"
+                          value={context}
+                          onChange={(e) => setContext(e.target.value)}
+                          required
+                          rows={4}
+                        />
+                      </div>
+
+                      <div className="flex gap-2">
+                        <Button type="submit" className="flex-1">
+                          {blogId ? "Save Changes" : "Create Blog"}
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => {
+                            setCreatingBlog(false)
+                            setTitle("")
+                            setContext("")
+                            setBlogId(null)
+                          }}
+                        >
+                          <X className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </form>
                   </CardContent>
                 </Card>
-              ))
-            )}
-          </div>
+              )}
 
-          {/* Action Buttons */}
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              onClick={handelBlogRefresh}
-              disabled={loadingBlogs}
-              className="flex-1"
-            >
-              <RefreshCw className={`h-4 w-4 mr-2 ${loadingBlogs ? "animate-spin" : ""}`} />
-              {loadingBlogs ? "Refreshing..." : "Refresh Blogs"}
-            </Button>
+              {/* Blogs List */}
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-2xl font-semibold">My Blogs</h2>
+                    <span className="text-sm text-muted-foreground">{blogs.length} total</span>
+                  </div>
+                </div>
 
-            <Button
-              variant="default"
-              onClick={() => {
-                setCreatingBlog(!creatingBlog);
-                if (!creatingBlog) {
-                  setBlogId(null);
-                  setTitle("");
-                  setContext("");
-                }
-              }}
-              className="flex-1"
-            >
-              <Plus className="h-4 w-4 mr-2" />
-              {creatingBlog ? "Cancel" : "Add Blog"}
-            </Button>
-          </div>
-        </div>
+                {blogs.length === 0 ? (
+                  <Card className="border-dashed">
+                    <CardContent className="pt-6">
+                      <p className="text-center text-muted-foreground text-sm">No blogs yet. Create your first blog!</p>
+                    </CardContent>
+                  </Card>
+                ) : (
+                  <div className="space-y-3">
+                    {blogs.map((b) => (
+                      <Card
+                        key={b.id}
+                        className={`hover:border-primary/50 transition-colors ${blogId === b.id ? "border-primary" : ""
+                          }`}
+                      >
+                        <CardHeader className="pb-3">
+                          <div className="flex items-start justify-between gap-4">
+                            <div className="flex-1 min-w-0">
+                              <CardTitle className="text-lg">{b.title}</CardTitle>
+                              <CardDescription className="line-clamp-2">{b.context}</CardDescription>
+                            </div>
+                            {b.authorId === currentUser?.id && (
+                              <div className="flex gap-1">
+                                <Button
+                                  size="icon"
+                                  variant="ghost"
+                                  onClick={() => handleBlogEdit(b)}
+                                  className="h-8 w-8"
+                                >
+                                  <Pencil className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                  size="icon"
+                                  variant="ghost"
+                                  onClick={() => deleteBlog(b)}
+                                  className="h-8 w-8 text-destructive hover:text-destructive"
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            )}
+                          </div>
+                        </CardHeader>
+                        <CardContent>
+                          <div className="flex items-center gap-4 text-muted-foreground">
+                            <span>Published: {new Date(b.publishedAt).toLocaleDateString()}</span>
+                            <span>By: {b.author.name}</span>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  onClick={handelBlogRefresh}
+                  disabled={loadingBlogs}
+                  className="flex-1 bg-transparent"
+                >
+                  <RefreshCw className={`h-4 w-4 mr-2 ${loadingBlogs ? "animate-spin" : ""}`} />
+                  {loadingBlogs ? "Refreshing..." : "Refresh Blogs"}
+                </Button>
+
+                <Button
+                  variant="default"
+                  onClick={() => {
+                    setCreatingBlog(!creatingBlog)
+                    if (!creatingBlog) {
+                      setBlogId(null)
+                      setTitle("")
+                      setContext("")
+                    }
+                  }}
+                  className="flex-1"
+                >
+                  <Plus className="h-4 w-4 mr-2" />
+                  {creatingBlog ? "Cancel" : "Add Blog"}
+                </Button>
+              </div>
+            </div>
+          </main>
+        </SidebarInset>
       </div>
 
       {/* Delete Confirmation Dialog */}
@@ -472,6 +549,6 @@ export default function Home() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
-  );
+    </SidebarProvider>
+  )
 }
