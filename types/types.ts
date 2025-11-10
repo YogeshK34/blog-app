@@ -3,6 +3,8 @@ export interface Authors {
   name: string
   email: string
   createdAt: string
+  username: string
+  profileUrl: string
 }
 
 export interface Blogs {
@@ -12,4 +14,5 @@ export interface Blogs {
   publishedAt: string
   authorId: number
   author: Authors
+  imageUrl: string
 }

@@ -5,7 +5,7 @@ import { NextRequest } from "next/server";
 // Define the token payload type
 export type TokenPayload = {
     authorId: number;
-    email: string;
+    username: string;
 };
 
 export function verifyToken(request: NextRequest): TokenPayload | null {

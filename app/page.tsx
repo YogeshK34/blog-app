@@ -333,7 +333,7 @@ export default function BlogManager() {
                 <SidebarMenuItem>
                   <SidebarMenuButton tooltip="Application Settings">
                     <Settings className="h-4 w-4" />
-                    <span>Settings</span>
+                    <span onClick={()=> {router.push("/settings")}}>Settings</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               </SidebarMenu>
