@@ -8,21 +8,21 @@ import jwt from "jsonwebtoken";
 export async function POST(request: NextRequest) {
     try {
         // destructure the request var 
-        const { email, password } = await request.json();
+        const { username, password } = await request.json();
 
         // Validate input
-        if (!email || !password) {
+        if (!username || !password) {
             return NextResponse.json(
-                { error: "Email and password are required" },
+                { error: "Username and password are required" },
                 { status: 400 }
             );
         }
 
         // find the author in the DB
-        const author = await prisma.author.findUnique({ where: { email } });
+        const author = await prisma.author.findUnique({ where: { username } });
         if (!author) {
             return NextResponse.json(
-                { error: "We couldn’t find an account with that email. Try signing up first!" },
+                { error: "We couldn’t find an account with that username. Try signing up first!" },
                 { status: 401 }
             );
         }
@@ -47,7 +47,7 @@ export async function POST(request: NextRequest) {
 
         // token initialization
         const token = jwt.sign(
-            { authorId: author.id, email: author.email },
+            { authorId: author.id, username: author.username },
             process.env.JWT_SECRET,
             { expiresIn: "1d" }
         );
@@ -59,7 +59,7 @@ export async function POST(request: NextRequest) {
                 author: {
                     id: author.id,
                     name: author.name,
-                    email: author.email
+                    username: author.username
                 }
             },
             { status: 200 }

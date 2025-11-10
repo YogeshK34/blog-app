@@ -327,7 +327,7 @@ export default function BlogManager() {
                 <SidebarMenuItem>
                   <SidebarMenuButton tooltip="Profile Settings">
                     <User className="h-4 w-4" />
-                    <span>Profile</span>
+                    <span onClick={() => {router.push("/profile")}}>Profile</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
                 <SidebarMenuItem>

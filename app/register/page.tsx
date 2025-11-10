@@ -12,6 +12,7 @@ import Link from "next/link";
 export default function Register() {
   const [name, setName] = useState<string>("");
   const [email, setEmail] = useState<string>("");
+  const [username, setUsername] = useState<string>("");
   const [password, setPassword] = useState<string>("");
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const router = useRouter();
@@ -19,13 +20,13 @@ export default function Register() {
   const registerAuthor = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!name || !email || !password) {
+    if (!name || !email || !password || !username) {
       toast.error("Please fill in all fields");
       return;
     }
 
     // basic password validation
-    if(password.length < 6) {
+    if (password.length < 6) {
       toast.error("Password must be atleast 6 characters long!");
       return;
     }
@@ -37,10 +38,15 @@ export default function Register() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include", // Important for cookies
-        body: JSON.stringify({ name, email, password }),
+        body: JSON.stringify({ name, email, password, username }),
       });
 
       const data = await res.json();
+
+       if (data.code === "P2002") {
+        toast.error(data.message);
+        return;
+      }
 
       if (!res.ok) {
         // Use 'error' instead of 'message'
@@ -52,6 +58,7 @@ export default function Register() {
       // Clear form
       setName("");
       setEmail("");
+      setUsername("");
       setPassword("");
 
       // Optionally redirect to login page
@@ -63,6 +70,10 @@ export default function Register() {
     } catch (error: any) {
       const message = error?.message || "Something went wrong!";
       toast.error(message);
+      // if (data.code === "P2002") {
+      //   // throw new Error;
+      //   toast.error("Author Name is already taken, try with a different name!");
+      // }
     } finally {
       setIsLoading(false);
     }
@@ -107,6 +118,19 @@ export default function Register() {
               </div>
 
               <div className="space-y-2">
+                <Label htmlFor="username">Username</Label>
+                <Input
+                  id="username"
+                  type="username"
+                  placeholder="Enter your username"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  disabled={isLoading}
+                  required
+                />
+              </div>
+
+              <div className="space-y-2">
                 <Label htmlFor="password">Password</Label>
                 <Input
                   id="password"
@@ -121,8 +145,8 @@ export default function Register() {
               </div>
 
               <div className="flex gap-2">
-                <Button 
-                  type="submit" 
+                <Button
+                  type="submit"
                   className="flex-1"
                   disabled={isLoading}
                 >
@@ -133,8 +157,8 @@ export default function Register() {
 
             <div className="mt-4 text-center text-sm">
               <span className="text-muted-foreground">Already have an account? </span>
-              <Link 
-                href="/login" 
+              <Link
+                href="/login"
                 className="text-primary hover:underline font-medium"
               >
                 Login here

@@ -14,7 +14,7 @@ export default function Login() {
   // 2: backend sets the cookies and we just have to call 
   // the api 
   // 3: render a form to send the email & password to backend
-  const [email, setEmail] = useState<string>("")
+  const [username, setUsername] = useState<string>("")
   const [password, setPassword] = useState<string>("");
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const router = useRouter();
@@ -42,7 +42,7 @@ export default function Login() {
   const loginAuthor = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if(!email || !password) {
+    if(!username || !password) {
       toast.error("Please fill in all fields!");
       return;
     }
@@ -53,7 +53,7 @@ export default function Login() {
       const res = await fetch("/api/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ username, password }),
         credentials: "include"
       });
 
@@ -68,10 +68,10 @@ export default function Login() {
       };
 
       // if there's no error cookie is set by the backend 
-      toast.success(`Login successful for ${email}`)
+      toast.success(`Login successful for ${username}`)
 
       // clear the form fields 
-      setEmail("");
+      setUsername("");
       setPassword("");
 
       setTimeout(() => {
@@ -99,13 +99,13 @@ export default function Login() {
           <CardContent>
             <form onSubmit={loginAuthor} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
+                <Label htmlFor="username">Username</Label>
                 <Input
-                  id="email"
-                  type="email"
-                  placeholder="Enter your email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  id="username"
+                  type="username"
+                  placeholder="Enter your username"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
                   disabled={isLoading}
                   required
                 />

@@ -8,7 +8,7 @@ export async function POST(req: Request) {
         const body = await req.json();
 
         // fields expected in the request body
-        const { name, email, password } = body; // Remove 'await' here
+        const { name, email, password, username } = body; // Remove 'await' here
 
         // validate fields 
         if (!name || !email || !password) {
@@ -36,7 +36,8 @@ export async function POST(req: Request) {
             data: {
                 name,
                 email,
-                password: hashedPassword
+                username,
+                password: hashedPassword,
             }
         });
 
@@ -52,8 +53,18 @@ export async function POST(req: Request) {
             { status: 201 } // ✅ Use 201 for resource creation
         );
 
-    } catch (error) {
+    } catch (error: any) {
         console.error("Registration Error: ", error);
+
+        if (error.code === "P2002") {
+            return NextResponse.json(
+                {
+                    code: "P2002",
+                    message: "Author Name is already taken, try with a different name!"},
+                {status: 409 }
+            );
+        }
+
         return NextResponse.json(
             { error: "Failed to register the user" },
             { status: 500 } // ✅ Proper status code

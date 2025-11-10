@@ -2,6 +2,7 @@
 
 import prisma from "@/lib/prisma";
 import { NextResponse } from "next/server";
+import { PassThrough } from "stream";
 
 // Dynamic route for GET, PUT & DELETE handlers 
 
@@ -36,14 +37,15 @@ export async function PUT(
     const { id } = await params.params;
     try {
         const body = await request.json();
-        const { name, email } = body;
+        const { name, email, username } = body;
 
         const updateAuthor = await prisma.author.update({
             where: { id: Number(id) },
             data: {
                 // the spread syntax 
                 ...(name !== undefined && { name }),
-                ...(email !== undefined && { email })
+                ...(email !== undefined && { email }),
+                ...(username !== undefined && {username})
             }
         });
         return NextResponse.json({
