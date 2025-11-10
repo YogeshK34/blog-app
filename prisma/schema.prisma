@@ -15,20 +15,23 @@ datasource db {
 }
 
 model Author {
-  id        Int      @id @default(autoincrement())
-  name      String   @unique
-  email     String   @unique
-  password  String
-  createdAt DateTime @default(now())
+  id        Int       @id @default(autoincrement())
+  name       String   @unique
+  email      String   @unique
+  password   String
+  createdAt  DateTime @default(now())
+  profileUrl String?
+  username   String  @unique
   blog  Blogs[]
 }
 
 
 model Blogs {
- id          Int      @id @default(autoincrement())
- title       String   @unique
- context     String 
- publishedAt DateTime @default(now())
- authorId    Int 
- author      Author   @relation(fields: [authorId], references: [id], onDelete: Cascade)
+ id           Int      @id @default(autoincrement())
+ title        String   @unique
+ context      String 
+ publishedAt  DateTime @default(now())
+ authorId     Int 
+ author       Author   @relation(fields: [authorId], references: [id], onDelete: Cascade)
+ imageUrl     String?    
 }
