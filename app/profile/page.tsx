@@ -12,6 +12,14 @@ import { Textarea } from "@/components/ui/textarea"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Separator } from "@/components/ui/separator"
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import {
   RefreshCw,
   BookOpen,
   LogOut,
@@ -43,6 +51,7 @@ import {
   SidebarTrigger,
 } from "@/components/animate-ui/components/radix/sidebar"
 import ThemeToggle from "@/components/theme-toggle"
+import Image from "next/image"
 
 export default function Profile() {
   const router = useRouter()
@@ -52,6 +61,10 @@ export default function Profile() {
   const [isEditing, setIsEditing] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   const [isUploadingImage, setIsUploadingImage] = useState(false)
+
+  const [isViewingImage, setIsViewingImage] = useState(false)
+  const [isPreviewingNewImage, setIsPreviewingNewImage] = useState(false)
+  const [newImagePreview, setNewImagePreview] = useState<string | null>(null)
 
   // Form states
   const [name, setName] = useState<string>("")
@@ -120,13 +133,12 @@ export default function Profile() {
         toast.success("Logged out successfully")
         router.push("/login")
       }
-      /* eslint-disable */
+      /*eslint-disable */
     } catch (error: any) {
       toast.error("Logout failed")
     }
   }
 
-  // Handle profile picture upload
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
@@ -143,102 +155,113 @@ export default function Profile() {
       return
     }
 
-    setIsUploadingImage(true)
+    // Convert to base64 and show preview
+    const reader = new FileReader()
+    reader.onloadend = () => {
+      const base64String = reader.result as string
+      setNewImagePreview(base64String)
+      setIsPreviewingNewImage(true)
+    }
+    reader.readAsDataURL(file)
 
-    try {
-      // Convert to base64 for now - you can replace with actual upload to Blob storage
-      const reader = new FileReader()
-      reader.onloadend = async () => {
-        const base64String = reader.result as string
-
-        // Update profile with new image
-        const res = await fetch(`/api/author/${currentUser?.id}`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          credentials: "include",
-          body: JSON.stringify({
-            name,
-            email,
-            username,
-            bio,
-            profileUrl: base64String,
-          }),
-        })
-
-        const data = await res.json()
-
-        if (!res.ok) {
-          throw new Error(data.error || "Failed to upload image")
-        }
-
-        setProfileUrl(base64String)
-        toast.success("Profile picture updated successfully")
-
-        // Refresh user data
-        const userRes = await fetch("/api/me", { credentials: "include" })
-        const userData = await userRes.json()
-        setCurrentUser(userData.author)
-      }
-
-      reader.readAsDataURL(file)
-    } catch (error) {
-      console.error("Error uploading image:", error)
-      toast.error("Failed to upload image")
-    } finally {
-      setIsUploadingImage(false)
+    // Reset file input
+    if (fileInputRef.current) {
+      fileInputRef.current.value = ""
     }
   }
 
-  // Handle profile update
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault()
+  const handleConfirmNewImage = async () => {
+    if (!newImagePreview || !currentUser?.id) return
 
-    if (!currentUser?.id) {
-      toast.error("User not found")
-      return
-    }
-
-    setIsSaving(true)
+    setIsUploadingImage(true)
+    setIsPreviewingNewImage(false)
 
     try {
+      // Update profile with new image
       const res = await fetch(`/api/author/${currentUser.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ name, email, username, bio, profileUrl }),
+        body: JSON.stringify({
+          name,
+          email,
+          username,
+          bio,
+          profileUrl: newImagePreview,
+        }),
       })
 
       const data = await res.json()
 
       if (!res.ok) {
-        throw new Error(data.error || "Failed to update profile")
+        throw new Error(data.error || "Failed to upload image")
       }
 
-      toast.success("Profile updated successfully")
-      setIsEditing(false)
+      setProfileUrl(newImagePreview)
+      toast.success("Profile picture updated successfully")
 
       // Refresh user data
       const userRes = await fetch("/api/me", { credentials: "include" })
       const userData = await userRes.json()
       setCurrentUser(userData.author)
     } catch (error) {
-      console.error("Error updating profile:", error)
-      toast.error("Failed to update profile")
+      console.error("Error uploading image:", error)
+      toast.error("Failed to upload image")
     } finally {
-      setIsSaving(false)
+      setIsUploadingImage(false)
+      setNewImagePreview(null)
     }
   }
 
-  // Cancel editing
-  const handleCancel = () => {
-    if (currentUser) {
-      setName(currentUser.name || "")
-      setEmail(currentUser.email || "")
-      setUsername(currentUser.username || "")
-      setBio(currentUser.bio || "")
-      setProfileUrl(currentUser.profileUrl || null)
+  const handleCancelNewImage = () => {
+    setNewImagePreview(null)
+    setIsPreviewingNewImage(false)
+  }
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setIsSaving(true)
+
+    try {
+      const res = await fetch(`/api/author/${currentUser?.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          name,
+          email,
+          username,
+          bio,
+          profileUrl,
+        }),
+      })
+
+      const data = await res.json()
+
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to save profile")
+      }
+
+      toast.success("Profile updated successfully")
+      const userRes = await fetch("/api/me", { credentials: "include" })
+      const userData = await userRes.json()
+      setCurrentUser(userData.author)
+    } catch (error) {
+      console.error("Error saving profile:", error)
+      toast.error("Failed to save profile")
+    } finally {
+      setIsSaving(false)
+      setIsEditing(false)
     }
+  }
+
+  const handleCancel = () => {
     setIsEditing(false)
+    setName(currentUser?.name || "")
+    setEmail(currentUser?.email || "")
+    setUsername(currentUser?.username || "")
+    setBio(currentUser?.bio || "")
+    setProfileUrl(currentUser?.profileUrl || null)
   }
 
   // Get user initials for avatar fallback
@@ -382,7 +405,10 @@ export default function Profile() {
                   <div className="flex flex-col md:flex-row items-start md:items-center gap-6">
                     {/* Profile Picture */}
                     <div className="relative">
-                      <Avatar className="h-24 w-24 border-2 border-border">
+                      <Avatar
+                        className="h-24 w-24 border-2 border-border cursor-pointer hover:opacity-80 transition-opacity"
+                        onClick={() => !isEditing && profileUrl && setIsViewingImage(true)}
+                      >
                         <AvatarImage src={profileUrl || undefined} alt={currentUser.name} />
                         <AvatarFallback className="text-2xl font-semibold">
                           {getInitials(currentUser.name)}
@@ -643,6 +669,61 @@ export default function Profile() {
           </main>
         </SidebarInset>
       </div>
+
+      <Dialog open={isViewingImage} onOpenChange={setIsViewingImage}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Profile Picture</DialogTitle>
+            <DialogDescription>{currentUser?.name}</DialogDescription>
+          </DialogHeader>
+          <div className="flex items-center justify-center p-4">
+            <Image
+              src={profileUrl!}
+              alt={currentUser?.name}
+              className="max-h-[60vh] max-w-full rounded-lg object-contain"
+              height={500}
+              width={500}
+            />
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={isPreviewingNewImage} onOpenChange={setIsPreviewingNewImage}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Preview New Profile Picture</DialogTitle>
+            <DialogDescription>Review your new profile picture before saving</DialogDescription>
+          </DialogHeader>
+          <div className="flex items-center justify-center p-4">
+            {newImagePreview ? (
+              <Image
+                src={newImagePreview}
+                alt="New profile preview"
+                className="max-h-[60vh] max-w-full rounded-lg object-contain"
+                height={500}
+                width={500}
+              />
+            ) : (
+              <div className="text-sm text-muted-foreground">No preview available</div>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={handleCancelNewImage}>
+              Cancel
+            </Button>
+            <Button onClick={handleConfirmNewImage} disabled={isUploadingImage}>
+              {isUploadingImage ? (
+                <>
+                  <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
+                  Saving...
+                </>
+              ) : (
+                "Save Picture"
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </SidebarProvider>
   )
 }
