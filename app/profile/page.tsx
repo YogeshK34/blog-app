@@ -618,7 +618,7 @@ export default function Profile() {
                         <FileText className="h-4 w-4" />
                         Bio
                       </Label>
-                      <p className="text-base italic text-foreground">
+                      <p className="text-base italic text-forkeground">
                         {currentUser.bio || <span className="text-muted-foreground italic">No bio added yet</span>}
                       </p>
                     </div>

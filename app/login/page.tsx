@@ -1,118 +1,134 @@
-"use client";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react"
-import { toast } from "sonner";
+"use client"
+
+import type React from "react"
+
+import { useState, useEffect } from "react"
+import { toast } from "sonner"
+import { useRouter } from "next/navigation"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Label } from "@/components/ui/label"
+import { Input } from "@/components/ui/input"
+import { Button } from "@/components/ui/button"
+import { Separator } from "@/components/ui/separator"
+import Link from "next/link"
+import { LogIn, AtSign, Lock, BookOpen, RefreshCw } from "lucide-react"
 
 export default function Login() {
-  // login has to do following things 
-  // 1: it doesn't itself sets the cookies
-  // 2: backend sets the cookies and we just have to call 
-  // the api 
-  // 3: render a form to send the email & password to backend
   const [username, setUsername] = useState<string>("")
-  const [password, setPassword] = useState<string>("");
-  const [isLoading, setIsLoading] = useState<boolean>(false);
-  const router = useRouter();
+  const [password, setPassword] = useState<string>("")
+  const [isLoading, setIsLoading] = useState<boolean>(false)
+  const router = useRouter()
 
-  // check if the user is already logged-in 
+  // Check if the user is already logged-in
   useEffect(() => {
     async function checkAuth() {
       try {
-        const res = await fetch("/api/me", { credentials: "include" });
+        const res = await fetch("/api/me", { credentials: "include" })
 
         if (res.ok) {
-          // user is already logged-in, redirect to home page
-          router.push("/");
+          // User is already logged-in, redirect to home page
+          router.push("/")
         }
-        /* eslint-disable */
+        /*eslint-disable */
       } catch (error) {
-        // user is not logged, stay on login page
+        // User is not logged, stay on login page
       }
     }
     checkAuth()
   }, [router])
 
-
-  // create the login function
   const loginAuthor = async (e: React.FormEvent) => {
-    e.preventDefault();
+    e.preventDefault()
 
-    if(!username || !password) {
-      toast.error("Please fill in all fields!");
-      return;
+    if (!username || !password) {
+      toast.error("Please fill in all fields")
+      return
     }
 
-    setIsLoading(true);
+    setIsLoading(true)
 
     try {
       const res = await fetch("/api/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username, password }),
-        credentials: "include"
-      });
+        credentials: "include",
+      })
 
-      // parse the res obj  
-      const data = await res.json();
+      const data = await res.json()
+
       if (!res.ok) {
-        toast.error(data.error || "Failed to authenticate Author!");
+        toast.error(data.error || "Failed to authenticate Author")
         setTimeout(() => {
           router.push("/register")
-        },1500)
-        return;
-      };
+        }, 1500)
+        return
+      }
 
-      // if there's no error cookie is set by the backend 
       toast.success(`Login successful for ${username}`)
 
-      // clear the form fields 
-      setUsername("");
-      setPassword("");
+      // Clear the form fields
+      setUsername("")
+      setPassword("")
 
       setTimeout(() => {
-        router.push("/");
+        router.push("/")
       }, 500)
-
-      /*eslint-disable*/
+      /*eslint-disable */
     } catch (error: any) {
-      const message = error?.message || "Something went wrong!";
-      toast.error(message);
+      const message = error?.message || "Something went wrong"
+      toast.error(message)
     } finally {
-      setIsLoading(false);
+      setIsLoading(false)
     }
   }
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-6">
-      <div className="w-full max-w-md">
-        <Card className="border-primary/20">
-          <CardHeader>
-            <CardTitle className="text-2xl">Welcome Back</CardTitle>
-            <CardDescription>
-              Login to access your blog dashboard
-            </CardDescription>
+    <div className="min-h-screen flex items-center justify-center bg-background p-4">
+      <div className="w-full max-w-md space-y-8">
+        {/* Header */}
+        <div className="text-center space-y-2">
+          <div className="flex items-center justify-center mb-4">
+            <div className="p-3 bg-primary/10 rounded-lg">
+              <BookOpen className="h-8 w-8 text-primary" />
+            </div>
+          </div>
+          <h1 className="text-3xl font-bold tracking-tight text-balance">Welcome back</h1>
+          <p className="text-muted-foreground text-pretty">Sign in to your account to continue</p>
+        </div>
+
+        {/* Login Card */}
+        <Card className="border-border/50 shadow-sm">
+          <CardHeader className="space-y-1">
+            <CardTitle className="text-xl font-semibold">Sign in</CardTitle>
+            <CardDescription className="text-sm">Enter your credentials to access your account</CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={loginAuthor} className="space-y-4">
+            <form onSubmit={loginAuthor} className="space-y-5">
+              {/* Username */}
               <div className="space-y-2">
-                <Label htmlFor="username">Username</Label>
+                <Label htmlFor="username" className="text-sm font-medium flex items-center gap-2">
+                  <AtSign className="h-4 w-4 text-muted-foreground" />
+                  Username
+                </Label>
                 <Input
                   id="username"
-                  type="username"
+                  type="text"
                   placeholder="Enter your username"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   disabled={isLoading}
                   required
+                  className="h-10"
                 />
               </div>
 
+              {/* Password */}
               <div className="space-y-2">
-                <Label htmlFor="password">Password</Label>
+                <Label htmlFor="password" className="text-sm font-medium flex items-center gap-2">
+                  <Lock className="h-4 w-4 text-muted-foreground" />
+                  Password
+                </Label>
                 <Input
                   id="password"
                   type="password"
@@ -121,32 +137,43 @@ export default function Login() {
                   onChange={(e) => setPassword(e.target.value)}
                   disabled={isLoading}
                   required
+                  className="h-10"
                 />
               </div>
 
-              <div className="flex gap-2">
-                <Button 
-                  type="submit" 
-                  className="flex-1"
-                  disabled={isLoading}
-                >
-                  {isLoading ? "Logging in..." : "Login"}
-                </Button>
-              </div>
+              {/* Submit Button */}
+              <Button type="submit" className="w-full h-10 gap-2" disabled={isLoading}>
+                {isLoading ? (
+                  <>
+                    <RefreshCw className="h-4 w-4 animate-spin" />
+                    Signing in...
+                  </>
+                ) : (
+                  <>
+                    <LogIn className="h-4 w-4" />
+                    Sign in
+                  </>
+                )}
+              </Button>
             </form>
 
-            <div className="mt-4 text-center text-sm">
-              <span className="text-muted-foreground">Don't have an account? </span>
-              <Link 
-                href="/register" 
-                className="text-primary hover:underline font-medium"
-              >
-                Register here
+            <Separator className="my-6" />
+
+            {/* Register Link */}
+            <div className="text-center text-sm">
+              <span className="text-muted-foreground">Don&apos;t have an account? </span>
+              <Link href="/register" className="text-primary hover:underline font-medium underline-offset-4">
+                Create account
               </Link>
             </div>
           </CardContent>
         </Card>
+
+        {/* Footer */}
+        <p className="text-center text-xs text-muted-foreground text-balance">
+          By signing in, you agree to our Terms of Service and Privacy Policy
+        </p>
       </div>
     </div>
-  );
+  )
 }

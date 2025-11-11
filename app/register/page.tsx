@@ -1,111 +1,131 @@
-"use client";
+"use client"
 
-import { useState } from "react";
-import { toast } from "sonner";
-import { useRouter } from "next/navigation";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import Link from "next/link";
+import type React from "react"
+
+import { useState } from "react"
+import { toast } from "sonner"
+import { useRouter } from "next/navigation"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Label } from "@/components/ui/label"
+import { Input } from "@/components/ui/input"
+import { Textarea } from "@/components/ui/textarea"
+import { Button } from "@/components/ui/button"
+import { Separator } from "@/components/ui/separator"
+import Link from "next/link"
+import { UserPlus, User, Mail, AtSign, Lock, BookOpen, RefreshCw, BookUser } from "lucide-react"
 
 export default function Register() {
-  const [name, setName] = useState<string>("");
-  const [email, setEmail] = useState<string>("");
-  const [username, setUsername] = useState<string>("");
-  const [password, setPassword] = useState<string>("");
-  const [isLoading, setIsLoading] = useState<boolean>(false);
-  const router = useRouter();
+  const [name, setName] = useState<string>("")
+  const [email, setEmail] = useState<string>("")
+  const [username, setUsername] = useState<string>("")
+  const [password, setPassword] = useState<string>("")
+  const [bio, setBio] = useState<string>("")
+  const [isLoading, setIsLoading] = useState<boolean>(false)
+  const router = useRouter()
 
   const registerAuthor = async (e: React.FormEvent) => {
-    e.preventDefault();
+    e.preventDefault()
 
     if (!name || !email || !password || !username) {
-      toast.error("Please fill in all fields");
-      return;
+      toast.error("Please fill in all fields")
+      return
     }
 
-    // basic password validation
+    // Basic password validation
     if (password.length < 6) {
-      toast.error("Password must be atleast 6 characters long!");
-      return;
+      toast.error("Password must be at least 6 characters long")
+      return
     }
 
-    setIsLoading(true);
+    setIsLoading(true)
 
     try {
       const res = await fetch("/api/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        credentials: "include", // Important for cookies
-        body: JSON.stringify({ name, email, password, username }),
-      });
+        credentials: "include",
+        body: JSON.stringify({ name, email, password, username, bio }),
+      })
 
-      const data = await res.json();
+      const data = await res.json()
 
-       if (data.code === "P2002") {
-        toast.error(data.message);
-        return;
+      if (data.code === "P2002") {
+        toast.error(data.message)
+        return
       }
 
       if (!res.ok) {
-        // Use 'error' instead of 'message'
-        throw new Error(data.error || "Failed to register author");
+        throw new Error(data.error || "Failed to register author")
       }
 
-      toast.success(data.message || "Author registered successfully!");
+      toast.success(data.message || "Account created successfully")
 
       // Clear form
-      setName("");
-      setEmail("");
-      setUsername("");
-      setPassword("");
+      setName("")
+      setEmail("")
+      setUsername("")
+      setPassword("")
+      setBio("")
 
-      // Optionally redirect to login page
+      // Redirect to login page
       setTimeout(() => {
-        router.push("/login");
-      }, 1500);
-
+        router.push("/login")
+      }, 1500)
       /* eslint-disable */
     } catch (error: any) {
-      const message = error?.message || "Something went wrong!";
-      toast.error(message);
-      // if (data.code === "P2002") {
-      //   // throw new Error;
-      //   toast.error("Author Name is already taken, try with a different name!");
-      // }
+      const message = error?.message || "Something went wrong"
+      toast.error(message)
     } finally {
-      setIsLoading(false);
+      setIsLoading(false)
     }
-  };
+  }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-6">
-      <div className="w-full max-w-md">
-        <Card className="border-primary/20">
-          <CardHeader>
-            <CardTitle className="text-2xl">Create Account</CardTitle>
-            <CardDescription>
-              Register to start creating and managing your blogs
-            </CardDescription>
+    <div className="min-h-screen flex items-center justify-center bg-background p-4">
+      <div className="w-full max-w-md space-y-8">
+        {/* Header */}
+        <div className="text-center space-y-2">
+          <div className="flex items-center justify-center mb-4">
+            <div className="p-3 bg-primary/10 rounded-lg">
+              <BookOpen className="h-8 w-8 text-primary" />
+            </div>
+          </div>
+          <h1 className="text-3xl font-bold tracking-tight text-balance">Create your account</h1>
+          <p className="text-muted-foreground text-pretty">Join us to start creating and sharing your blogs</p>
+        </div>
+
+        {/* Register Card */}
+        <Card className="border-border/50 shadow-sm">
+          <CardHeader className="space-y-1">
+            <CardTitle className="text-xl font-semibold">Sign up</CardTitle>
+            <CardDescription className="text-sm">Create a new account to get started</CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={registerAuthor} className="space-y-4">
+            <form onSubmit={registerAuthor} className="space-y-5">
+              {/* Name */}
               <div className="space-y-2">
-                <Label htmlFor="name">Name</Label>
+                <Label htmlFor="name" className="text-sm font-medium flex items-center gap-2">
+                  <User className="h-4 w-4 text-muted-foreground" />
+                  Full Name
+                </Label>
                 <Input
                   id="name"
                   type="text"
-                  placeholder="Enter your name"
+                  placeholder="Enter your full name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   disabled={isLoading}
                   required
+                  className="h-10"
                 />
               </div>
 
+              {/* Email */}
               <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
+                <Label htmlFor="email" className="text-sm font-medium flex items-center gap-2">
+                  <Mail className="h-4 w-4 text-muted-foreground" />
+                  Email Address
+                </Label>
                 <Input
                   id="email"
                   type="email"
@@ -114,59 +134,98 @@ export default function Register() {
                   onChange={(e) => setEmail(e.target.value)}
                   disabled={isLoading}
                   required
+                  className="h-10"
                 />
               </div>
 
+              {/* Username */}
               <div className="space-y-2">
-                <Label htmlFor="username">Username</Label>
+                <Label htmlFor="username" className="text-sm font-medium flex items-center gap-2">
+                  <AtSign className="h-4 w-4 text-muted-foreground" />
+                  Username
+                </Label>
                 <Input
                   id="username"
-                  type="username"
-                  placeholder="Enter your username"
+                  type="text"
+                  placeholder="Choose a username"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   disabled={isLoading}
                   required
+                  className="h-10"
                 />
               </div>
 
+              {/* Password */}
               <div className="space-y-2">
-                <Label htmlFor="password">Password</Label>
+                <Label htmlFor="password" className="text-sm font-medium flex items-center gap-2">
+                  <Lock className="h-4 w-4 text-muted-foreground" />
+                  Password
+                </Label>
                 <Input
                   id="password"
                   type="password"
-                  placeholder="Enter your password (min 6 characters)"
+                  placeholder="Create a password (min 6 characters)"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   disabled={isLoading}
                   required
                   minLength={6}
+                  className="h-10"
                 />
+                <p className="text-xs text-muted-foreground">Must be at least 6 characters long</p>
               </div>
 
-              <div className="flex gap-2">
-                <Button
-                  type="submit"
-                  className="flex-1"
+              <div className="space-y-2">
+                <Label htmlFor="bio" className="text-sm font-medium flex items-center gap-2">
+                  <BookUser className="h-4 w-4 text-muted-foreground" />
+                  Bio (optional)
+                </Label>
+                <Textarea
+                  id="bio"
+                  placeholder="Tell us a bit about yourself..."
+                  value={bio}
+                  onChange={(e) => setBio(e.target.value)}
                   disabled={isLoading}
-                >
-                  {isLoading ? "Creating Account..." : "Create Account"}
-                </Button>
+                  rows={3}
+                  className="resize-none"
+                />
+                <p className="text-xs text-muted-foreground">A brief description about yourself</p>
               </div>
+
+              {/* Submit Button */}
+              <Button type="submit" className="w-full h-10 gap-2" disabled={isLoading}>
+                {isLoading ? (
+                  <>
+                    <RefreshCw className="h-4 w-4 animate-spin" />
+                    Creating account...
+                  </>
+                ) : (
+                  <>
+                    <UserPlus className="h-4 w-4" />
+                    Create account
+                  </>
+                )}
+              </Button>
             </form>
 
-            <div className="mt-4 text-center text-sm">
+            <Separator className="my-6" />
+
+            {/* Login Link */}
+            <div className="text-center text-sm">
               <span className="text-muted-foreground">Already have an account? </span>
-              <Link
-                href="/login"
-                className="text-primary hover:underline font-medium"
-              >
-                Login here
+              <Link href="/login" className="text-primary hover:underline font-medium underline-offset-4">
+                Sign in
               </Link>
             </div>
           </CardContent>
         </Card>
+
+        {/* Footer */}
+        <p className="text-center text-xs text-muted-foreground text-balance">
+          By creating an account, you agree to our Terms of Service and Privacy Policy
+        </p>
       </div>
     </div>
-  );
+  )
 }
