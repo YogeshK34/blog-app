@@ -30,7 +30,7 @@ export default function RootLayout({
       >
         {children}
         {/* <Toaster position="top-right" reverseOrder={false}/> */}
-        <Toaster/>
+        <Toaster position="top-center"/>
       </body>
     </html>
   );

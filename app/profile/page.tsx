@@ -1,161 +1,127 @@
 "use client";
-import { Authors } from "@/types/types";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Authors } from "@/types/types"
+import { RefreshCw } from "lucide-react";
+import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 import { toast } from "sonner";
 
 export default function Profile() {
-    const [editUsername, setEditUsername] = useState<string>("");
-    const [editName, setEditName] = useState<string>("");
-    const [editProfileUrl, setEditProfileUrl] = useState<string>("");
-    const [editEmail, setEditEmail] = useState<string>("");
-    const [isEditing, setIsEditing] = useState<boolean>(false);
-    const [authorId, setAuthorId] = useState<number | null>(null);
-    const [loading, setLoading] = useState<boolean>(false);
-    const [authors, setAuthors] = useState<Authors[]>([]);
+  // the states would be 
+  const [currentUser, setCurrentUser] = useState<Authors | null>(null)
+  const router = useRouter();
+  const [name, setName] = useState<string>("");
+  const [email, setEmail] = useState<string>("");
+  const [username, setUsername] = useState<string>("");
+  const [profileUrl, setProfileUrl] = useState<string | null>(null);
+  // const [authorId, setAuthorId] = useState<number | null>(null);
 
-
-      // ✅ Fetch all authors on mount
+  // here we'll be checking the authentication 
   useEffect(() => {
-    const fetchAuthors = async () => {
+    async function checkAuth() {
       try {
-        const res = await fetch("/api/author");
-        const data = await res.json();
-        setAuthors(data.author);
-      } catch (error) {
-        console.error("Failed to fetch authors:", error);
-      }
-    };
-    fetchAuthors();
-  }, []);
+        const res = await fetch("/api/me", {
+          method: "GET", // optional
+          credentials: "include"
+        });
 
-    // pre-fill the data 
-    const handleAuthorProfile = async(author: Authors) => {
-        setAuthorId(author.id)
-        setEditUsername(author.username);
-        setEditName(author.name);
-        setEditProfileUrl(author.profileUrl);
-        setEditEmail(author.email);
-        setIsEditing(true);
-    };
-
-    // edit Author profile 
-    const editAuthorProfile = async(e: React.FormEvent) => {
-        e.preventDefault();
-
-        if(!authorId) {
-            toast.error("No author selected, please select an Author!")
-        };
-
-        try {
-
-        setLoading(true);
-
-            const res = await fetch(`/api/author/${authorId}`, {
-                method: "POST",
-                headers: {"Content-Type": "application/json"},
-                body: JSON.stringify({
-                    name : editName,
-                    email: editEmail,
-                    username: editUsername
-                }),
-            });
-
-            if (!res.ok) {
-                const data = await res.json();
-                toast.error(data.error || "Failed to update author!");
-            }
-
-            const data = await res.json();
-            toast.success(data.message || "Author updated sucessfully!");
-            setIsEditing(false);        // set the editing state as false 
-
-            /* eslint-disable */
-        } catch (error: any) {
-            console.error("Error updating author: ",error);
-            toast.error(error.error || "Something went wrong!")
-        } finally {
-            setLoading(false);
+        if (!res.ok) {
+          // Try to parse error message if there is one
+          const data = await res.json().catch(() => ({}));
+          throw new Error(data.error || "Failed to update author")
         }
+
+        // parse the req body 
+        const body = await res.json();
+
+        // if sucessful set the user as the current user
+        setCurrentUser(body.author);
+      } catch (error) {
+        console.error("Error while checking auth in Profile's page: ", error);
+        toast.error("Auth checked failed, redirecting you to login!");
+        setTimeout(() => {
+          router.push("/login");
+        }, 2000)
+      };
     };
-    
-  return (
-    <div className="p-8 max-w-3xl mx-auto">
-      <h1 className="text-2xl font-semibold mb-6 text-center">
-        Author Profiles
-      </h1>
 
-      {/* List of authors */}
-      <div className="space-y-4 mb-8">
-        {authors.map((author) => (
-          <div
-            key={author.id}
-            className="p-4 border rounded-lg flex justify-between items-center"
-          >
-            <div>
-              <p className="font-medium">{author.name}</p>
-              <p className="text-gray-600">@{author.username}</p>
-            </div>
-            <button
-              onClick={() => handleAuthorProfile(author)}
-              className="bg-gray-700 text-white px-4 py-2 rounded hover:bg-gray-800"
-            >
-              Edit Profile
-            </button>
-          </div>
-        ))}
+    // cleanup function 
+    checkAuth();
+  }, [router])
+
+  // effect that stores the currentUser's data 
+  useEffect(() => {
+    if (currentUser) {
+      // /* eslint-disable*/
+      setName(currentUser.name || "");
+      setEmail(currentUser.email || "");
+      setUsername(currentUser.username || "");
+      setProfileUrl(currentUser.profileUrl || null);
+    }
+  }, [currentUser])
+
+  // edit the author's details
+
+  // this function would actually edit the authors
+  const editAuthor = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!currentUser?.id) {
+      toast.error("Select the author to delete!")
+    }
+
+    try {
+      const res = await fetch(`/api/author/${currentUser?.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ name, email, username, profileUrl })
+      });
+
+      // parse the response body 
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to update author")
+      };
+
+      toast.success("Author updated successfully");
+
+      const userRes = await fetch("/api/me", { credentials: "include" });
+      const userData = await userRes.json();
+      setCurrentUser(userData.author);
+
+    } catch (error) {
+      console.error("Error while updating the author: ", error);
+      toast.error("Error while updating the author!");
+      return;
+    }
+  }
+
+
+  if (!currentUser) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="flex items-center gap-3 text-muted-foreground">
+          <RefreshCw className="h-5 w-5 animate-spin" />
+          <span className="text-sm">Loading...</span>
+        </div>
       </div>
+    )
+  }
 
-      {/* Edit Form */}
-      {isEditing && (
-        <form
-          onSubmit={editAuthorProfile}
-          className="p-6 border rounded-lg bg-gray-50 shadow-sm"
-        >
-          <h2 className="text-xl font-medium mb-4 text-center">
-            Edit Author Profile
-          </h2>
+  return (
+    <div>
+      <div>
+        <form onSubmit={editAuthor}>
+          <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Enter updated name" />
+          <Input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Enter updated email" />
+          <Input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="Enter updated username" />
 
-          <div className="space-y-4">
-            <input
-              type="text"
-              value={editUsername}
-              onChange={(e) => setEditUsername(e.target.value)}
-              placeholder="Username"
-              className="w-full p-2 border rounded"
-            />
-            <input
-              type="text"
-              value={editName}
-              onChange={(e) => setEditName(e.target.value)}
-              placeholder="Full name"
-              className="w-full p-2 border rounded"
-            />
-            <input
-              type="text"
-              value={editProfileUrl}
-              onChange={(e) => setEditProfileUrl(e.target.value)}
-              placeholder="Profile Image URL"
-              className="w-full p-2 border rounded"
-            />
-
-            <div className="flex justify-between">
-              <button
-                type="submit"
-                className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
-              >
-                Save Changes
-              </button>
-              <button
-                type="button"
-                onClick={() => setIsEditing(false)}
-                className="bg-gray-400 text-white px-4 py-2 rounded hover:bg-gray-500"
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
+          <Button type="submit">Save Changes</Button>
         </form>
-      )}
+      </div>
     </div>
-  );
+  )
 }

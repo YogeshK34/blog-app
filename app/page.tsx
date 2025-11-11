@@ -73,7 +73,7 @@ export default function BlogManager() {
 
         if (!res.ok) {
           router.push("/register")
-          return
+          return;
         }
 
         const data = await res.json()
@@ -89,7 +89,7 @@ export default function BlogManager() {
         setIsCheckingAuth(false)
       }
     }
-    checkAuth()
+    checkAuth() // cleanup function 
   }, [router])
 
   // Handle Logout

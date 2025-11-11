@@ -37,7 +37,7 @@ export async function PUT(
     const { id } = await params.params;
     try {
         const body = await request.json();
-        const { name, email, username } = body;
+        const { name, email, username, profileUrl } = body;
 
         const updateAuthor = await prisma.author.update({
             where: { id: Number(id) },
@@ -45,7 +45,8 @@ export async function PUT(
                 // the spread syntax 
                 ...(name !== undefined && { name }),
                 ...(email !== undefined && { email }),
-                ...(username !== undefined && {username})
+                ...(username !== undefined && {username}),
+                ...(profileUrl !== undefined && {profileUrl})
             }
         });
         return NextResponse.json({
