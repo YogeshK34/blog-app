@@ -37,7 +37,7 @@ export async function PUT(
     const { id } = await params.params;
     try {
         const body = await request.json();
-        const { name, email, username, profileUrl } = body;
+        const { name, email, username, profileUrl, bio } = body;
 
         const updateAuthor = await prisma.author.update({
             where: { id: Number(id) },
@@ -46,7 +46,8 @@ export async function PUT(
                 ...(name !== undefined && { name }),
                 ...(email !== undefined && { email }),
                 ...(username !== undefined && {username}),
-                ...(profileUrl !== undefined && {profileUrl})
+                ...(profileUrl !== undefined && {profileUrl}),
+                ...(bio !== undefined && {bio})
             }
         });
         return NextResponse.json({
@@ -55,10 +56,10 @@ export async function PUT(
         });
     } catch (error) {
         console.error(error);
-        return NextResponse.json({
-            message: `Failed to update Author with id ${id}`,
-            status: 500
-        });
+        return NextResponse.json(
+          {message: `Failed to update Author with id ${id}`},
+          {status: 500}
+          );
     };
 };
 

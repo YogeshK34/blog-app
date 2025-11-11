@@ -5,6 +5,7 @@ export interface Authors {
   createdAt: string
   username: string
   profileUrl: string
+  bio?: string | null
 }
 
 export interface Blogs {
@@ -15,4 +16,28 @@ export interface Blogs {
   authorId: number
   author: Authors
   imageUrl: string
+} 
+
+
+{/**
+  export interface Authors {
+  id: number
+  name: string
+  email: string
+  username: string
+  profileUrl: string | null
+  bio?: string | null
+  createdAt: string | Date
 }
+
+export interface Blogs {
+  id: number
+  title: string
+  context: string
+  authorId: number
+  author: Authors
+  publishedAt: string | Date
+  createdAt?: string | Date
+}
+  
+  */}

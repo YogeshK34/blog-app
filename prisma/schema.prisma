@@ -22,6 +22,7 @@ model Author {
   createdAt  DateTime @default(now())
   profileUrl String?
   username   String  @unique
+  bio        String?
   blog  Blogs[]
 }
 

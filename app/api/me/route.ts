@@ -23,7 +23,9 @@ export async function GET(request: NextRequest) {
                 name: true,
                 email: true,
                 createdAt: true,
-                username: true
+                username: true,
+                profileUrl: true,
+                bio: true
             }
         });
 
