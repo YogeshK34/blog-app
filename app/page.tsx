@@ -10,7 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { Pencil, Trash2, X, RefreshCw, BookOpen, Plus, LogOut, Settings, User, FileText } from "lucide-react"
+import { Pencil, Trash2, X, RefreshCw, BookOpen, Plus, LogOut, Settings, User, FileText, Calendar } from "lucide-react"
 import { toast } from "sonner"
 import {
   AlertDialog,
@@ -73,7 +73,7 @@ export default function BlogManager() {
 
         if (!res.ok) {
           router.push("/register")
-          return;
+          return
         }
 
         const data = await res.json()
@@ -89,10 +89,9 @@ export default function BlogManager() {
         setIsCheckingAuth(false)
       }
     }
-    checkAuth() // cleanup function 
+    checkAuth()
   }, [router])
 
-  // Handle Logout
   const handleLogout = async () => {
     try {
       const res = await fetch("/api/logout", {
@@ -110,7 +109,6 @@ export default function BlogManager() {
     }
   }
 
-  // Create blog (using current user's Id)
   const createBlog = async (e: React.FormEvent) => {
     e.preventDefault()
 
@@ -134,21 +132,16 @@ export default function BlogManager() {
       }
 
       toast.success("Blog created successfully!")
-      // Reset form fields
       setTitle("")
       setContext("")
       setCreatingBlog(false)
       refreshBlogs()
-
-      /* eslint-disable */
     } catch (error: any) {
       toast.error(error.message || "Failed to create blog")
     }
   }
 
-  // Edit blog
   const handleBlogEdit = (blog: Blogs) => {
-    // Only allow editing own blogs
     if (blog.authorId !== currentUser?.id) {
       toast.error("You can only edit your own blogs!")
       return
@@ -156,7 +149,7 @@ export default function BlogManager() {
     setBlogId(blog.id)
     setTitle(blog.title)
     setContext(blog.context)
-    setCreatingBlog(true) // Show the form
+    setCreatingBlog(true)
   }
 
   const editBlog = async (e: React.FormEvent) => {
@@ -182,7 +175,6 @@ export default function BlogManager() {
       }
 
       toast.success("Blog updated successfully!")
-      // Reset form fields & refresh blogs
       setTitle("")
       setContext("")
       setBlogId(null)
@@ -193,9 +185,7 @@ export default function BlogManager() {
     }
   }
 
-  // Delete blog
   const deleteBlog = async (blog: Blogs) => {
-    // Only allow deleting own blogs
     if (blog.authorId !== currentUser?.id) {
       toast.error("You can only delete your own blogs!")
       return
@@ -227,24 +217,25 @@ export default function BlogManager() {
     }
   }
 
-  // Handles the spinning refresh button
   const handelBlogRefresh = async () => {
     setLoadingBlogs(true)
     await refreshBlogs()
     setLoadingBlogs(false)
   }
 
-  // Handle errors
   if (blogsError) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <Card className="border-destructive">
+      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+        <Card className="border-destructive max-w-md w-full">
           <CardHeader>
-            <CardTitle className="text-destructive">Error</CardTitle>
+            <CardTitle className="text-destructive">Error Loading Blogs</CardTitle>
             <CardDescription>Failed to load blogs. Please try again.</CardDescription>
           </CardHeader>
           <CardContent>
-            <Button onClick={() => refreshBlogs()}>Retry</Button>
+            <Button onClick={() => refreshBlogs()} className="w-full">
+              <RefreshCw className="h-4 w-4 mr-2" />
+              Retry
+            </Button>
           </CardContent>
         </Card>
       </div>
@@ -256,7 +247,7 @@ export default function BlogManager() {
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="flex items-center gap-3 text-muted-foreground">
           <RefreshCw className="h-5 w-5 animate-spin" />
-          <span className="text-sm">Loading...</span>
+          <span className="text-sm font-medium">Loading blogs...</span>
         </div>
       </div>
     )
@@ -268,7 +259,7 @@ export default function BlogManager() {
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="flex items-center gap-3 text-muted-foreground">
           <RefreshCw className="h-5 w-5 animate-spin" />
-          <span className="text-sm">Checking authentication...</span>
+          <span className="text-sm font-medium">Checking authentication...</span>
         </div>
       </div>
     )
@@ -281,7 +272,7 @@ export default function BlogManager() {
           <SidebarHeader>
             <SidebarMenu>
               <SidebarMenuItem>
-                <SidebarTrigger className="w-full h-full flex items-center justify-between px-2 py-2 hover:bg-accent transition-all">
+                <SidebarTrigger className="w-full h-full flex items-center justify-between px-2 py-2 hover:bg-accent transition-colors">
                   <BookOpen className="h-5 w-5 text-primary" />
                 </SidebarTrigger>
               </SidebarMenuItem>
@@ -325,15 +316,15 @@ export default function BlogManager() {
               <SidebarGroupLabel>Account</SidebarGroupLabel>
               <SidebarMenu>
                 <SidebarMenuItem>
-                  <SidebarMenuButton tooltip="Profile Settings">
+                  <SidebarMenuButton tooltip="Profile Settings" onClick={() => router.push("/profile")}>
                     <User className="h-4 w-4" />
-                    <span onClick={() => {router.push("/profile")}}>Profile</span>
+                    <span>Profile</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
                 <SidebarMenuItem>
-                  <SidebarMenuButton tooltip="Application Settings">
+                  <SidebarMenuButton tooltip="Application Settings" onClick={() => router.push("/settings")}>
                     <Settings className="h-4 w-4" />
-                    <span onClick={()=> {router.push("/settings")}}>Settings</span>
+                    <span>Settings</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               </SidebarMenu>
@@ -341,12 +332,12 @@ export default function BlogManager() {
 
             <SidebarGroup>
               <SidebarGroupLabel>Statistics</SidebarGroupLabel>
-              <div className="px-3 py-2 space-y-2 group-data-[collapsible=icon]:hidden">
-                <div className="flex items-center justify-between">
+              <div className="px-3 py-2 space-y-3 group-data-[collapsible=icon]:hidden">
+                <div className="flex items-center justify-between text-sm">
                   <span className="text-muted-foreground">Total Blogs</span>
                   <span className="font-semibold text-foreground">{blogs.length}</span>
                 </div>
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between text-sm">
                   <span className="text-muted-foreground">My Blogs</span>
                   <span className="font-semibold text-foreground">
                     {blogs.filter((b) => b.authorId === currentUser?.id).length}
@@ -371,63 +362,75 @@ export default function BlogManager() {
         </Sidebar>
 
         <SidebarInset>
-          {/* Header with trigger button */}
-          <header className="sticky top-0 z-10 flex h-14 items-center justify-between border-b bg-background px-4">
-            {/* Left side â€” title */}
-            <div className="flex items-center gap-2">
-              <BookOpen className="h-5 w-5 text-primary" />
-              <h1 className="text-lg font-semibold">Blog Management</h1>
+          <header className="sticky top-0 z-10 flex h-16 items-center justify-between border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 px-6">
+            <div className="flex items-center gap-3">
+              <BookOpen className="h-6 w-6 text-primary" />
+              <div>
+                <h1 className="text-lg font-semibold leading-none">Blog Management</h1>
+                <p className="text-sm text-muted-foreground mt-0.5">Manage and organize your content</p>
+              </div>
             </div>
 
-            {/* Right side â€” welcome + theme toggle */}
-            <div className="flex items-center gap-4 text-muted-foreground">
-              <span>Welcome back, {currentUser?.name || "User"}!</span>
+            <div className="flex items-center gap-4">
+              <span className="text-sm text-muted-foreground">
+                Welcome back, <span className="font-medium text-foreground">{currentUser?.name || "User"}</span>
+              </span>
               <ThemeToggle />
             </div>
           </header>
 
-
-          {/* Main content */}
-          <main className="flex-1 overflow-auto p-4 md:p-6">
-            <div className="mx-auto max-w-5xl space-y-6">
-              {/* Blog Form */}
+          <main className="flex-1 overflow-auto p-6 lg:p-8">
+            <div className="mx-auto max-w-5xl space-y-8">
               {creatingBlog && (
-                <Card className="border-primary/20">
-                  <CardHeader>
-                    <CardTitle className="text-lg">{blogId ? "Edit Blog" : "Create New Blog"}</CardTitle>
-                    <CardDescription>
-                      {blogId ? "Update blog information" : "Fill in the details to create a blog"}
+                <Card className="border-primary/20 shadow-sm">
+                  <CardHeader className="space-y-1">
+                    <CardTitle className="text-xl font-semibold leading-tight">
+                      {blogId ? "Edit Blog Post" : "Create New Blog Post"}
+                    </CardTitle>
+                    <CardDescription className="text-sm">
+                      {blogId
+                        ? "Update your blog content and save changes"
+                        : "Share your thoughts and ideas with the world"}
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
-                    <form onSubmit={blogId ? editBlog : createBlog} className="space-y-4">
+                    <form onSubmit={blogId ? editBlog : createBlog} className="space-y-6">
                       <div className="space-y-2">
-                        <Label htmlFor="blog-title">Title</Label>
+                        <Label htmlFor="blog-title" className="text-sm font-medium flex items-center gap-2">
+                          <FileText className="h-4 w-4 text-muted-foreground" />
+                          Blog Title
+                        </Label>
                         <Input
                           id="blog-title"
                           type="text"
-                          placeholder="Enter blog title"
+                          placeholder="Enter a compelling title for your blog"
                           value={title}
                           onChange={(e) => setTitle(e.target.value)}
                           required
+                          className="h-10"
                         />
                       </div>
 
                       <div className="space-y-2">
-                        <Label htmlFor="blog-context">Content</Label>
+                        <Label htmlFor="blog-context" className="text-sm font-medium flex items-center gap-2">
+                          <BookOpen className="h-4 w-4 text-muted-foreground" />
+                          Blog Content
+                        </Label>
                         <Textarea
                           id="blog-context"
-                          placeholder="Enter blog content"
+                          placeholder="Write your blog content here..."
                           value={context}
                           onChange={(e) => setContext(e.target.value)}
                           required
-                          rows={4}
+                          rows={6}
+                          className="resize-none"
                         />
+                        <p className="text-xs text-muted-foreground">Share your knowledge, insights, and experiences</p>
                       </div>
 
-                      <div className="flex gap-2">
-                        <Button type="submit" className="flex-1">
-                          {blogId ? "Save Changes" : "Create Blog"}
+                      <div className="flex gap-3 pt-2">
+                        <Button type="submit" className="flex-1 h-10">
+                          {blogId ? "Save Changes" : "Publish Blog"}
                         </Button>
                         <Button
                           type="button"
@@ -438,8 +441,10 @@ export default function BlogManager() {
                             setContext("")
                             setBlogId(null)
                           }}
+                          className="h-10"
                         >
-                          <X className="h-4 w-4" />
+                          <X className="h-4 w-4 mr-2" />
+                          Cancel
                         </Button>
                       </div>
                     </form>
@@ -447,34 +452,79 @@ export default function BlogManager() {
                 </Card>
               )}
 
-              {/* Blogs List */}
-              <div className="space-y-4">
+              <div className="space-y-6">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <h2 className="text-2xl font-semibold">My Blogs</h2>
-                    <span className="text-sm text-muted-foreground">{blogs.length} total</span>
+                  <div className="space-y-1">
+                    <h2 className="text-2xl font-semibold leading-tight tracking-tight">All Blog Posts</h2>
+                    <p className="text-sm text-muted-foreground">
+                      {blogs.length === 0
+                        ? "No blogs yet"
+                        : `${blogs.length} ${blogs.length === 1 ? "blog" : "blogs"} published`}
+                    </p>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button variant="outline" size="sm" onClick={handelBlogRefresh} disabled={loadingBlogs}>
+                      <RefreshCw
+                        className={`h-4 w-4 mr-2 transition-transform ${loadingBlogs ? "animate-spin" : ""}`}
+                      />
+                      Refresh
+                    </Button>
+                    {!creatingBlog && (
+                      <Button
+                        size="sm"
+                        onClick={() => {
+                          setCreatingBlog(true)
+                          setBlogId(null)
+                          setTitle("")
+                          setContext("")
+                        }}
+                      >
+                        <Plus className="h-4 w-4 mr-2" />
+                        New Blog
+                      </Button>
+                    )}
                   </div>
                 </div>
 
                 {blogs.length === 0 ? (
                   <Card className="border-dashed">
-                    <CardContent className="pt-6">
-                      <p className="text-center text-muted-foreground text-sm">No blogs yet. Create your first blog!</p>
+                    <CardContent className="flex flex-col items-center justify-center py-12">
+                      <BookOpen className="h-12 w-12 text-muted-foreground/50 mb-4" />
+                      <h3 className="text-lg font-semibold mb-2">No blogs yet</h3>
+                      <p className="text-sm text-muted-foreground text-center max-w-sm mb-6">
+                        Get started by creating your first blog post and share your ideas with the world
+                      </p>
+                      <Button
+                        onClick={() => {
+                          setCreatingBlog(true)
+                          setBlogId(null)
+                          setTitle("")
+                          setContext("")
+                        }}
+                      >
+                        <Plus className="h-4 w-4 mr-2" />
+                        Create Your First Blog
+                      </Button>
                     </CardContent>
                   </Card>
                 ) : (
-                  <div className="space-y-3">
+                  <div className="grid gap-4">
                     {blogs.map((b) => (
                       <Card
                         key={b.id}
-                        className={`hover:border-primary/50 transition-colors ${blogId === b.id ? "border-primary" : ""
-                          }`}
+                        className={`hover:border-primary/50 transition-all ${
+                          blogId === b.id ? "border-primary shadow-sm" : ""
+                        }`}
                       >
-                        <CardHeader className="pb-3">
+                        <CardHeader className="pb-4">
                           <div className="flex items-start justify-between gap-4">
-                            <div className="flex-1 min-w-0">
-                              <CardTitle className="text-lg">{b.title}</CardTitle>
-                              <CardDescription className="line-clamp-2">{b.context}</CardDescription>
+                            <div className="flex-1 min-w-0 space-y-2">
+                              <CardTitle className="text-xl font-semibold leading-tight line-clamp-1">
+                                {b.title}
+                              </CardTitle>
+                              <CardDescription className="line-clamp-2 text-sm leading-relaxed">
+                                {b.context}
+                              </CardDescription>
                             </div>
                             {b.authorId === currentUser?.id && (
                               <div className="flex gap-1">
@@ -482,7 +532,8 @@ export default function BlogManager() {
                                   size="icon"
                                   variant="ghost"
                                   onClick={() => handleBlogEdit(b)}
-                                  className="h-8 w-8"
+                                  className="h-9 w-9 hover:bg-accent transition-colors"
+                                  title="Edit blog"
                                 >
                                   <Pencil className="h-4 w-4" />
                                 </Button>
@@ -490,7 +541,8 @@ export default function BlogManager() {
                                   size="icon"
                                   variant="ghost"
                                   onClick={() => deleteBlog(b)}
-                                  className="h-8 w-8 text-destructive hover:text-destructive"
+                                  className="h-9 w-9 text-destructive hover:text-destructive hover:bg-destructive/10 transition-colors"
+                                  title="Delete blog"
                                 >
                                   <Trash2 className="h-4 w-4" />
                                 </Button>
@@ -499,9 +551,21 @@ export default function BlogManager() {
                           </div>
                         </CardHeader>
                         <CardContent>
-                          <div className="flex items-center gap-4 text-muted-foreground">
-                            <span>Published: {new Date(b.publishedAt).toLocaleDateString()}</span>
-                            <span>By: {b.author.name}</span>
+                          <div className="flex items-center gap-6 text-sm text-muted-foreground">
+                            <div className="flex items-center gap-2">
+                              <Calendar className="h-4 w-4" />
+                              <span>
+                                {new Date(b.publishedAt).toLocaleDateString("en-US", {
+                                  month: "short",
+                                  day: "numeric",
+                                  year: "numeric",
+                                })}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <User className="h-4 w-4" />
+                              <span>{b.author.name}</span>
+                            </div>
                           </div>
                         </CardContent>
                       </Card>
@@ -509,52 +573,28 @@ export default function BlogManager() {
                   </div>
                 )}
               </div>
-
-              {/* Action Buttons */}
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  onClick={handelBlogRefresh}
-                  disabled={loadingBlogs}
-                  className="flex-1 bg-transparent"
-                >
-                  <RefreshCw className={`h-4 w-4 mr-2 ${loadingBlogs ? "animate-spin" : ""}`} />
-                  {loadingBlogs ? "Refreshing..." : "Refresh Blogs"}
-                </Button>
-
-                <Button
-                  variant="default"
-                  onClick={() => {
-                    setCreatingBlog(!creatingBlog)
-                    if (!creatingBlog) {
-                      setBlogId(null)
-                      setTitle("")
-                      setContext("")
-                    }
-                  }}
-                  className="flex-1"
-                >
-                  <Plus className="h-4 w-4 mr-2" />
-                  {creatingBlog ? "Cancel" : "Add Blog"}
-                </Button>
-              </div>
             </div>
           </main>
         </SidebarInset>
       </div>
 
-      {/* Delete Confirmation Dialog */}
       <AlertDialog open={blogToDelete !== null} onOpenChange={() => setBlogToDelete(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogTitle>Delete Blog Post</AlertDialogTitle>
             <AlertDialogDescription>
-              This will permanently delete this blog. This action cannot be undone.
+              Are you sure you want to delete this blog? This action cannot be undone and will permanently remove the
+              blog post from your account.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmDeleteBlog}>Delete</AlertDialogAction>
+            <AlertDialogAction
+              onClick={confirmDeleteBlog}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Delete Blog
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
