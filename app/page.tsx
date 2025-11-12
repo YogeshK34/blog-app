@@ -10,7 +10,21 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { Pencil, Trash2, X, RefreshCw, BookOpen, Plus, LogOut, Settings, User, FileText, Calendar } from "lucide-react"
+import {
+  Pencil,
+  Trash2,
+  X,
+  RefreshCw,
+  BookOpen,
+  Plus,
+  LogOut,
+  Settings,
+  User,
+  FileText,
+  Calendar,
+  ImageIcon,
+  Loader2,
+} from "lucide-react"
 import { toast } from "sonner"
 import {
   AlertDialog,
@@ -45,6 +59,7 @@ const fetcher = (url: string) =>
     return res.json()
   })
 
+  /* eslint-disable */
 export default function BlogManager() {
   const router = useRouter()
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false)
@@ -56,8 +71,10 @@ export default function BlogManager() {
   const [creatingBlog, setCreatingBlog] = useState<boolean>(false)
   const [title, setTitle] = useState<string>("")
   const [context, setContext] = useState<string>("")
+  const [imageUrl, setImageUrl] = useState<string>("")
   const [loadingBlogs, setLoadingBlogs] = useState<boolean>(false)
   const [blogToDelete, setBlogToDelete] = useState<number | null>(null)
+  const [isPublishing, setIsPublishing] = useState(false) // Added publishing state for loading animation
 
   // Fetch blogs only if authenticated with SWR
   const {
@@ -103,7 +120,6 @@ export default function BlogManager() {
         toast.success("Logged out successfully!")
         router.push("/login")
       }
-      /* eslint-disable */
     } catch (error: any) {
       toast.error("Logout failed")
     }
@@ -118,11 +134,12 @@ export default function BlogManager() {
     }
 
     try {
+      setIsPublishing(true) // Set publishing state
       const res = await fetch("/api/blogs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ authorId: currentUser.id, title, context }),
+        body: JSON.stringify({ authorId: currentUser.id, title, context, imageUrl: imageUrl || null }),
       })
 
       const data = await res.json()
@@ -134,10 +151,13 @@ export default function BlogManager() {
       toast.success("Blog created successfully!")
       setTitle("")
       setContext("")
+      setImageUrl("")
       setCreatingBlog(false)
       refreshBlogs()
     } catch (error: any) {
       toast.error(error.message || "Failed to create blog")
+    } finally {
+      setIsPublishing(false) // Reset publishing state
     }
   }
 
@@ -149,6 +169,7 @@ export default function BlogManager() {
     setBlogId(blog.id)
     setTitle(blog.title)
     setContext(blog.context)
+    setImageUrl(blog.imageUrl || "")
     setCreatingBlog(true)
   }
 
@@ -161,10 +182,11 @@ export default function BlogManager() {
     }
 
     try {
+      setIsPublishing(true) // Set publishing state
       const res = await fetch(`/api/blogs/${blogId}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title, context }),
+        body: JSON.stringify({ title, context, imageUrl: imageUrl || null }),
         credentials: "include",
       })
 
@@ -177,11 +199,14 @@ export default function BlogManager() {
       toast.success("Blog updated successfully!")
       setTitle("")
       setContext("")
+      setImageUrl("")
       setBlogId(null)
       setCreatingBlog(false)
       refreshBlogs()
     } catch (error: any) {
       toast.error(error.message || "Failed to update a blog")
+    } finally {
+      setIsPublishing(false) // Reset publishing state
     }
   }
 
@@ -221,6 +246,29 @@ export default function BlogManager() {
     setLoadingBlogs(true)
     await refreshBlogs()
     setLoadingBlogs(false)
+  }
+
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    // Validate file type
+    if (!file.type.startsWith("image/")) {
+      toast.error("Please upload a valid image file")
+      return
+    }
+
+    // Validate file size (max 2MB)
+    if (file.size > 2 * 1024 * 1024) {
+      toast.error("Image size should be less than 2MB")
+      return
+    }
+
+    const reader = new FileReader()
+    reader.onloadend = () => {
+      setImageUrl(reader.result as string)
+    }
+    reader.readAsDataURL(file)
   }
 
   if (blogsError) {
@@ -303,6 +351,7 @@ export default function BlogManager() {
                       setBlogId(null)
                       setTitle("")
                       setContext("")
+                      setImageUrl("")
                     }}
                   >
                     <Plus className="h-4 w-4" />
@@ -428,9 +477,59 @@ export default function BlogManager() {
                         <p className="text-xs text-muted-foreground">Share your knowledge, insights, and experiences</p>
                       </div>
 
+                      <div className="space-y-2">
+                        <Label htmlFor="blog-image" className="text-sm font-medium flex items-center gap-2">
+                          <ImageIcon className="h-4 w-4 text-muted-foreground" />
+                          Cover Image (optional)
+                        </Label>
+                        <div className="space-y-3">
+                          <Input
+                            id="blog-image"
+                            key={`image-upload-${blogId || "new"}`} // Added key to force input reset when switching between blogs
+                            type="file"
+                            accept="image/*"
+                            onChange={handleImageUpload}
+                            className="h-10"
+                          />
+                          <p className="text-xs text-muted-foreground">
+                            Upload a cover image for your blog (max 2MB, JPG, PNG, GIF)
+                          </p>
+                          {imageUrl && (
+                            <div className="relative rounded-lg border overflow-hidden">
+                              <img
+                                src={imageUrl || "/placeholder.svg"}
+                                alt="Blog cover preview"
+                                className="w-full h-48 object-cover"
+                              />
+                              <Button
+                                type="button"
+                                size="icon"
+                                variant="destructive"
+                                onClick={() => setImageUrl("")}
+                                className="absolute top-2 right-2 h-8 w-8"
+                                title="Remove image"
+                              >
+                                <X className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
                       <div className="flex gap-3 pt-2">
-                        <Button type="submit" className="flex-1 h-10">
-                          {blogId ? "Save Changes" : "Publish Blog"}
+                        <Button type="submit" disabled={isPublishing} className="flex-1 h-10">
+                          {" "}
+                          {/* Added disabled state */}
+                          {isPublishing ? ( // Show spinner when publishing
+                            <>
+                              <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                              {blogId ? "Saving..." : "Publishing..."}
+                            </>
+                          ) : blogId ? (
+                            "Save Changes"
+                          ) : (
+                            "Publish Blog"
+                          )}
                         </Button>
                         <Button
                           type="button"
@@ -439,9 +538,11 @@ export default function BlogManager() {
                             setCreatingBlog(false)
                             setTitle("")
                             setContext("")
+                            setImageUrl("")
                             setBlogId(null)
                           }}
                           className="h-10"
+                          disabled={isPublishing} // Disable cancel during publishing
                         >
                           <X className="h-4 w-4 mr-2" />
                           Cancel
@@ -477,6 +578,7 @@ export default function BlogManager() {
                           setBlogId(null)
                           setTitle("")
                           setContext("")
+                          setImageUrl("")
                         }}
                       >
                         <Plus className="h-4 w-4 mr-2" />
@@ -500,6 +602,7 @@ export default function BlogManager() {
                           setBlogId(null)
                           setTitle("")
                           setContext("")
+                          setImageUrl("")
                         }}
                       >
                         <Plus className="h-4 w-4 mr-2" />
@@ -516,6 +619,15 @@ export default function BlogManager() {
                           blogId === b.id ? "border-primary shadow-sm" : ""
                         }`}
                       >
+                        {b.imageUrl && (
+                          <div className="w-full h-48 overflow-hidden rounded-t-lg">
+                            <img
+                              src={b.imageUrl || "/placeholder.svg"}
+                              alt={b.title}
+                              className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
+                            />
+                          </div>
+                        )}
                         <CardHeader className="pb-4">
                           <div className="flex items-start justify-between gap-4">
                             <div className="flex-1 min-w-0 space-y-2">

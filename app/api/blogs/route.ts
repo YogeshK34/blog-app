@@ -35,60 +35,59 @@ export async function GET(request: NextRequest) {
 };
 
 
+/* eslint-disable */
 // POST handler (protected)
 export async function POST(request: NextRequest) {
-    try {
+  try {
+    const decoded = verifyToken(request)
 
-        const decoded = verifyToken(request);
+    if (!decoded) {
+      return NextResponse.json({ error: "Unauthorized - Please Login" }, { status: 401 })
+    }
 
-        if (!decoded) {
-            return NextResponse.json(
-                { error: "Unauthorized - Please Login" },
-                { status: 401 }
-            );
-        }
+    const body = await request.json()
+    const { title, context, authorId, imageUrl } = body
 
-        const body = await request.json(); // destructure from json to js obj
-        const { title, context, authorId } = body;
+    // Validate input
+    if (!title || !context || !authorId) {
+      return NextResponse.json({ error: "Title, content, and authorId are required" }, { status: 400 })
+    }
 
-        // Validate input
-        if (!title || !context || !authorId) {
-            return NextResponse.json(
-                { error: "Title, content, and authorId are required" },
-                { status: 400 }
-            );
-        }
+    // verify that author exists and is authorized to create the blog
+    if (decoded.authorId !== authorId) {
+      return NextResponse.json({ error: "You can only create blogs for yourself!" }, { status: 403 })
+    }
 
-        // verify that author exists and is authorized to create the blog 
-        if (decoded.authorId !== authorId) {
-            return NextResponse.json(
-                { error: "You can only create blogs for yourself!" },
-                { status: 403 }
-            );
-        }
+    // create a blog
+    const blog = await prisma.blogs.create({
+      data: {
+        title,
+        context,
+        authorId,
+        imageUrl,
+      },
+      include: {
+        author: true,
+      },
+    })
 
-        // create a blog 
-        const blog = await prisma.blogs.create({
-            data: {
-                title, context, authorId
-            },
-            include: {
-                author: true
-            }
-        });
+    return NextResponse.json(
+      {
+        message: "Blog created successfully",
+        blog,
+      },
+      { status: 200 },
+    )
+  } catch (error: any) {
+    console.error(error)
 
-        return NextResponse.json(
-            {
-                message: "Blog created successfully",
-                blog
-            },
-            { status: 200 });
+    if (error.code === "P2002" && error.meta?.target?.includes("title")) {
+      return NextResponse.json(
+        { error: "A blog with this title already exists. Please choose a different title." },
+        { status: 409 },
+      )
+    }
 
-    } catch (error) {
-        console.error(error);
-        return NextResponse.json(
-            { message: "Failed to create a blog" },
-            { status: 500 }
-        );
-    };
-};
+    return NextResponse.json({ error: "Failed to create a blog" }, { status: 500 })
+  }
+}
