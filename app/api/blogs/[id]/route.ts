@@ -50,7 +50,7 @@ export async function PUT(
         const body = await request.json();
         const { id } = await params;
         // const blogId = parseInt((await params).id)
-        const { title, context } = body;
+        const { title, context, imageUrl } = body;
 
         // check if blog exists 
         const existingBlog = await prisma.blogs.findUnique({
@@ -77,7 +77,8 @@ export async function PUT(
             data: {
                 // here the actual updates will happen
                 ...(title !== undefined && { title }),
-                ...(context !== undefined && { context })
+                ...(context !== undefined && { context }),
+                ...(imageUrl !== undefined && {imageUrl})
             },
             include: { author: true }
         });
