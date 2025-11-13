@@ -84,10 +84,25 @@ export async function DELETE(
       where: { id: numericId },
     });
 
-    return NextResponse.json({
+    const response = NextResponse.json({
       message: `Author with id ${id} deleted successfully`,
       deletedAuthor,
     });
+
+    // clear the cookie immediately
+    response.cookies.set({
+      name: "auth-token",
+      value: "",
+      httpOnly: true,      // Cannot be accessed by client-side JavaScript
+      secure: process.env.NODE_ENV === "production", // HTTPS only in production
+      sameSite: "lax",     // CSRF protection
+      maxAge: 0,  // expire immediately
+      path: "/"            // Available across the entire site
+    });
+
+    return response;
+
+
   } catch (error) {
     console.error(error);
 
@@ -101,13 +116,13 @@ export async function DELETE(
 // PATCH: Update user password 
 export async function PATCH(
   request: NextRequest,
-  {params}: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> }
 ) { // when not destructuring the params, 
   // const id1 = await params; // when destructuring the params
 
   try {
     // parse the request body 
-    const {id} = await params;
+    const { id } = await params;
     const body = await request.json();
 
     // validate the inputs 

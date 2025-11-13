@@ -211,21 +211,23 @@ export default function Settings() {
 
     try {
       // TODO: Implement account deletion API endpoint
-      // const res = await fetch(`/api/author/${currentUser?.id}`, {
-      //   method: "DELETE",
-      //   credentials: "include",
-      // })
+      const res = await fetch(`/api/author/${currentUser?.id}`, {
+        method: "DELETE",
+        credentials: "include",
+      })
 
-      // For now, just show a message
-      await new Promise((resolve) => setTimeout(resolve, 1500))
+      if(!res.ok) {
+        toast.error("Failed to delete account!")
+      }
 
-      toast.success("Account deletion initiated")
+      toast.success("Account deleted successfully!");
       setShowDeleteAccountDialog(false)
 
       // Log out and redirect after a short delay
       setTimeout(() => {
-        handleLogout()
-      }, 2000)
+        // handleLogout()
+        router.push("/register")
+      }, 1500);
     } catch (error) {
       console.error("Error deleting account:", error)
       toast.error("Failed to delete account")
