@@ -49,13 +49,20 @@ export default function Register() {
 
       const data = await res.json()
 
-      if (data.code === "P2002") {
-        toast.error(data.message)
-        return
-      }
-
       if (!res.ok) {
-        throw new Error(data.error || "Failed to register author")
+        if (res.status === 409) {
+          // Duplicate - stay on page, let user fix it
+          toast.error(data.error || "Username or Email already exists!")
+          return
+        } else if (res.status === 400) {
+          // Validation error - stay on page
+          toast.error(data.error || "Please check your input")
+          return
+        } else {
+          // Server error or other issues - just show error, stay on page
+          toast.error(data.error || "Something went wrong. Please try again.")
+          return
+        }
       }
 
       toast.success(data.message || "Account created successfully")

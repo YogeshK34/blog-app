@@ -22,7 +22,7 @@ export async function GET(
   } catch (error) {
     console.error(error);
     return NextResponse.json(
-      { message: `Faield to fetch Author with id ${id}` },
+      { error: `Failed to fetch Author with id ${id}` },
       { status: 500 }
     );
   };
@@ -57,7 +57,7 @@ export async function PUT(
   } catch (error) {
     console.error(error);
     return NextResponse.json(
-      { message: `Failed to update Author with id ${id}` },
+      { error: `Failed to update Author with id ${id}` },
       { status: 500 }
     );
   };
@@ -74,7 +74,7 @@ export async function DELETE(
   const numericId = Number(id);
   if (isNaN(numericId)) {
     return NextResponse.json(
-      { code: "INVALID_ID", message: "Invalid author ID" },
+      { code: "INVALID_ID", error: "Invalid author ID" },
       { status: 400 }
     );
   }
@@ -92,7 +92,7 @@ export async function DELETE(
     console.error(error);
 
     return NextResponse.json(
-      { message: "Internal server error", error },
+      { error: `Internal server error: ,${error}` },
       { status: 500 }
     );
   }

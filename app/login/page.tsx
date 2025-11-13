@@ -14,7 +14,7 @@ import Link from "next/link"
 import { LogIn, AtSign, Lock, BookOpen, RefreshCw } from "lucide-react"
 
 export default function Login() {
-  const [username, setUsername] = useState<string>("")
+  const [identifier, setIdentifier] = useState<string>("");
   const [password, setPassword] = useState<string>("")
   const [isLoading, setIsLoading] = useState<boolean>(false)
   const router = useRouter()
@@ -40,7 +40,7 @@ export default function Login() {
   const loginAuthor = async (e: React.FormEvent) => {
     e.preventDefault()
 
-    if (!username || !password) {
+    if (!identifier || !password) {
       toast.error("Please fill in all fields")
       return
     }
@@ -48,27 +48,44 @@ export default function Login() {
     setIsLoading(true)
 
     try {
+      // Detect if identifier is email or username
+      const isEmail = identifier.includes('@')
+
       const res = await fetch("/api/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password }),
+        body: JSON.stringify({
+          ...(isEmail ? { email: identifier } : { username: identifier }),
+          password
+        }),
         credentials: "include",
       })
 
       const data = await res.json()
 
       if (!res.ok) {
-        toast.error(data.error || "Failed to authenticate Author")
-        setTimeout(() => {
-          router.push("/register")
-        }, 1500)
-        return
+        if (res.status === 401) {
+          // Wrong username/email or password - don't redirect
+          toast.error(data.error || "Invalid username/email or password")
+          return
+        } else if (res.status === 400) {
+          // Bad request - validation error
+          toast.error(data.error || "Please check your input")
+          return
+        } else {
+          // Server errors or other issues - maybe suggest registration
+          toast.error(data.error || "Something went wrong");
+          setTimeout(() => {
+            router.push("/register")
+          }, 1500)
+          return
+        }
       }
 
-      toast.success(`Login successful for ${username}`)
+      toast.success(`Login successful for ${identifier}`)
 
       // Clear the form fields
-      setUsername("")
+      setIdentifier("")
       setPassword("")
 
       setTimeout(() => {
@@ -107,16 +124,16 @@ export default function Login() {
             <form onSubmit={loginAuthor} className="space-y-5">
               {/* Username */}
               <div className="space-y-2">
-                <Label htmlFor="username" className="text-sm font-medium flex items-center gap-2">
+                <Label htmlFor="identifier" className="text-sm font-medium flex items-center gap-2">
                   <AtSign className="h-4 w-4 text-muted-foreground" />
-                  Username
+                  Username or Email
                 </Label>
                 <Input
-                  id="username"
+                  id="identifier"
                   type="text"
-                  placeholder="Enter your username"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
+                  placeholder="Enter your username or email"
+                  value={identifier}
+                  onChange={(e) => setIdentifier(e.target.value)}
                   disabled={isLoading}
                   required
                   className="h-10"

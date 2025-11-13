@@ -8,18 +8,44 @@ import jwt from "jsonwebtoken";
 export async function POST(request: NextRequest) {
     try {
         // destructure the request var 
-        const { username, password } = await request.json();
+        const { username, password,email } = await request.json();
 
         // Validate input
-        if (!username || !password) {
+        if ((!username &&  !email) || !password ) {
             return NextResponse.json(
-                { error: "Username and password are required" },
+                { error: "Username / Email and password are required" },
                 { status: 400 }
             );
         }
 
+        // a variable to hold the final username
+        let finalUsername: string;
+
+        // if email is being provided first check if the email exists and if 
+        // yes then extract it's username
+        if (email) {
+            const userByEmail = await prisma.author.findUnique(
+                {where: {email: email}}
+            );
+
+            // if not found return 
+            if(!userByEmail) {
+                 return NextResponse.json(
+                { error: "We couldn’t find an account with that email. Try signing up first!" },
+                { status: 401 }
+            );
+            }
+
+            // extract the username from the user found by email
+            finalUsername = userByEmail.username;
+        } else {
+            // if username was provided directly 
+            finalUsername = username
+        };
+
+        // now find the author using username 
         // find the author in the DB
-        const author = await prisma.author.findUnique({ where: { username } });
+        const author = await prisma.author.findUnique({ where: { username: finalUsername } });
         if (!author) {
             return NextResponse.json(
                 { error: "We couldn’t find an account with that username. Try signing up first!" },
@@ -31,7 +57,7 @@ export async function POST(request: NextRequest) {
         const validPassword = await bcrypt.compare(password, author.password);
         if (!validPassword) {
             return NextResponse.json(
-                { error: "Invalid credentials" }, // Don't specify which field is wrong for security
+                { error: "Invalid credentials" },
                 { status: 401 }
             );
         }

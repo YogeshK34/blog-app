@@ -17,34 +17,8 @@ export async function GET() {
     } catch (error) {
         console.error(error);
         return NextResponse.json({
-            message: "Failed to fetch Authors",
+            error: "Failed to fetch Authors",
             status: 500
         });
     };
 };
-
-
-// POST handler
-// export async function POST(request: Request) {
-//     try {
-//         const body = await request.json();
-//         const {name, email} = body;
-
-//         const author = await prisma.author.create({
-//             data: {
-//                 name, email, password
-//             }
-//         })
-//         return NextResponse.json({
-//             message: "Author created",
-//             author
-//         }); 
-        
-//     } catch (error) {
-//         console.error(error);
-//         return NextResponse.json({
-//             message: "Failed to create Author",
-//             status: 500
-//         });
-//     };
-// };

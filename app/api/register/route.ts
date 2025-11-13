@@ -50,19 +50,29 @@ export async function POST(req: Request) {
                 message: "Author registered successfully!",
                 author: authorWithoutPassword
             },
-            { status: 201 } // ✅ Use 201 for resource creation
+            { status: 201 }
         );
 
     } catch (error: any) {
         console.error("Registration Error: ", error);
 
         if (error.code === "P2002") {
-            return NextResponse.json(
-                {
-                    code: "P2002",
-                    message: "Author Name is already taken, try with a different name!"},
-                {status: 409 }
-            );
+            if (error.meta?.target?.includes("username")) {
+                return NextResponse.json(
+                    { error: "Username already taken, try with a different username!" },
+                    { status: 409 }
+                );
+            } else if (error.meta?.target?.includes("email")) {
+                return NextResponse.json(
+                    { error: "Email is already taken, try with a different email!" },
+                    { status: 409 }
+                );
+            } else if (error.meta?.target?.includes("name")) {
+                return NextResponse.json(
+                    { error: "Name already taken, try with a different name!" },
+                    { status: 409 }
+                );
+            }
         }
 
         return NextResponse.json(
