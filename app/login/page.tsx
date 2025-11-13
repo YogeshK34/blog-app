@@ -67,18 +67,24 @@ export default function Login() {
         if (res.status === 401) {
           // Wrong username/email or password - don't redirect
           toast.error(data.error || "Invalid username/email or password")
-          return
+          return;
         } else if (res.status === 400) {
           // Bad request - validation error
           toast.error(data.error || "Please check your input")
-          return
+          return;
+        } else if (res.status === 404) {
+          toast.error(data.error || "Account with entered credentails not found!")
+          setTimeout(()=> {
+            router.push("/register");
+          },1500) 
+          return;
         } else {
           // Server errors or other issues - maybe suggest registration
           toast.error(data.error || "Something went wrong");
           setTimeout(() => {
             router.push("/register")
           }, 1500)
-          return
+          return;
         }
       }
 

@@ -32,7 +32,7 @@ export async function POST(request: NextRequest) {
             if(!userByEmail) {
                  return NextResponse.json(
                 { error: "We couldn’t find an account with that email. Try signing up first!" },
-                { status: 401 }
+                { status: 404 }
             );
             }
 
@@ -49,7 +49,7 @@ export async function POST(request: NextRequest) {
         if (!author) {
             return NextResponse.json(
                 { error: "We couldn’t find an account with that username. Try signing up first!" },
-                { status: 401 }
+                { status: 404 }
             );
         }
 
