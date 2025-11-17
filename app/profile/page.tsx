@@ -237,9 +237,9 @@ export default function Profile() {
           username,
           bio,
           profileUrl,
-          github,
-          twitter,
-          linkedin,
+          github: extractUsername(github),
+          twitter: extractUsername(twitter),
+          linkedin: extractUsername(linkedin),
           portfolio,
         }),
       })
@@ -304,6 +304,116 @@ export default function Profile() {
       day: "numeric",
     })
   }
+
+  // helper functions for better user profile display 
+  const extractUsername = (input: string | null | undefined): string => {
+    // will check if input is provided or if provided that returns an empty string 
+    if(!input || input?.trim() === '') {
+      return '';
+    }
+
+    // store the trimmed (whitespaced removed) input in a variable
+    const trimmed = input.trim();
+
+    // remove protocol (http or https) if present 
+    let cleaned = trimmed.replace(/^https?:\/\//,'');
+    
+    // remove www if present 
+    cleaned = trimmed.replace(/^www\./,'');
+
+    // extract the username based on platforms 
+    // 1. GitHub: github.com/username or just username
+    if(cleaned.includes('github.com/')) {
+
+      // check for trailing slashes first
+      cleaned = cleaned.replace(/\/+$/,'');
+      
+      const parts = cleaned.split('/');
+      return parts[parts.length - 1] || '';
+    }
+
+    // 2. Twitter || X: twitter.com/username || x.com/username or just @username || username
+    if(cleaned.includes('x.com/') || ('twitter.com/')) {
+
+      // check for trailing slashes 
+      cleaned = cleaned.replace(/\/+$/,'');
+
+      const parts = cleaned.split('/');
+      return parts[parts.length - 1]?.replace('@', '') || '';
+    };
+
+    // 3. LinkedIn : linkedin.com/in/username or just username
+    if(cleaned.includes('linkedin.com/in/')) {
+
+       // check for trailing slashes 
+      cleaned = cleaned.replace(/\/+$/,'');
+
+      const parts = cleaned.split('linkedin.com/in/');
+      return parts[1] || '';
+    }
+
+    // 4. Portfolio: 
+    if(cleaned.includes('/')) {
+      const parts = cleaned.split('/');
+      return parts[parts.length - 1] || '';
+    };
+
+    // remove @ symbol is present (for X || Twitter handles)
+    return cleaned.replace('@', '');
+  };
+
+
+  // function to build full URL from username 
+  const buildSocialUrl = (username: string | null | undefined, platform: 'github' | 'twitter' | 'linkedin' | 'portfolio'):string | null => {
+
+    // if username is not provided, return emtpy string  OR
+    // after trimming username is emtpy string return emtpy string
+    if(!username || username.trim() === '') {
+      return '';
+    };
+
+
+    const trimmed = username.trim();
+
+    // we'll be using the swtich syntax as we have multiple cases 
+    switch (platform) {
+      case "github": 
+      return `https://github.com/${trimmed}`;
+      case "twitter":
+        return `https://x.com/${trimmed.replace('@', '')}`;
+      case "linkedin":
+        return `https://linkedin.com/in/${trimmed}`
+      case "portfolio":
+        // if it looks like a URL, use as it as otherwisde add https://
+        if(trimmed.includes('.')) {
+          return trimmed.startsWith('http') ? trimmed : `https://${trimmed}`;
+        }
+        return null;
+      default: 
+      return null;
+    }
+  };
+
+
+// Function to display username in a user-friendly format
+const formatUsername = (username: string | null | undefined, platform: 'github' | 'twitter' | 'linkedin' | 'portfolio'): string => {
+  if (!username || username.trim() === '') return '';
+  
+  const trimmed = username.trim();
+  
+  switch (platform) {
+    case 'github':
+      return trimmed;
+    case 'twitter':
+      return `@${trimmed.replace('@', '')}`;
+    case 'linkedin':
+      return trimmed;
+    case 'portfolio':
+      return trimmed;
+    default:
+      return trimmed;
+  }
+};
 
   if (!currentUser) {
     return (
@@ -714,48 +824,48 @@ export default function Profile() {
                           <div className="space-y-2">
                             <Label htmlFor="github" className="flex items-center gap-2">
                               <Github className="h-4 w-4 text-muted-foreground" />
-                              GitHub
+                              GitHub Username
                             </Label>
                             <Input
                               id="github"
                               type="text"
-                              placeholder="https://github.com/yourprofile"
+                              placeholder="YogeshK34"
                               value={github}
                               onChange={(e) => setGithub(e.target.value)}
                             />
-                            <p className="text-xs text-muted-foreground">Optional: Link to your GitHub profile</p>
+                            <p className="text-xs text-muted-foreground">Enter your GitHub username</p>
                           </div>
 
                           {/* Twitter/X */}
                           <div className="space-y-2">
                             <Label htmlFor="twitter" className="flex items-center gap-2">
                               <Twitter className="h-4 w-4 text-muted-foreground" />
-                              Twitter/X
+                              Twitter/X Username
                             </Label>
                             <Input
                               id="twitter"
                               type="text"
-                              placeholder="https://twitter.com/yourprofile"
+                              placeholder="yogeshkhutwad34 or @yogeshkhutwad34"
                               value={twitter}
                               onChange={(e) => setTwitter(e.target.value)}
                             />
-                            <p className="text-xs text-muted-foreground">Optional: Link to your Twitter/X profile</p>
+                            <p className="text-xs text-muted-foreground">Enter your Twitter/X username</p>
                           </div>
 
                           {/* LinkedIn */}
                           <div className="space-y-2">
                             <Label htmlFor="linkedin" className="flex items-center gap-2">
                               <Linkedin className="h-4 w-4 text-muted-foreground" />
-                              LinkedIn
+                              LinkedIn Username
                             </Label>
                             <Input
                               id="linkedin"
                               type="text"
-                              placeholder="https://linkedin.com/in/yourprofile"
+                              placeholder="yogesh-khutwad-0178b3250"
                               value={linkedin}
                               onChange={(e) => setLinkedin(e.target.value)}
                             />
-                            <p className="text-xs text-muted-foreground">Optional: Link to your LinkedIn profile</p>
+                            <p className="text-xs text-muted-foreground">Enter your LinkedIn username</p>
                           </div>
 
                           {/* Portfolio */}
@@ -771,7 +881,7 @@ export default function Profile() {
                               value={portfolio}
                               onChange={(e) => setPortfolio(e.target.value)}
                             />
-                            <p className="text-xs text-muted-foreground">Optional: Link to your personal website or portfolio</p>
+                            <p className="text-xs text-muted-foreground">Enter your website URL</p>
                           </div>
 
                           <Separator />
@@ -811,12 +921,12 @@ export default function Profile() {
                             </Label>
                             {github ? (
                               <a
-                                href={github}
+                                href={buildSocialUrl(github, 'github') || '#'}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="text-base font-medium text-primary hover:underline"
                               >
-                                {github}
+                                {formatUsername(github, 'github')}
                               </a>
                             ) : (
                               <p className="text-base text-muted-foreground italic">Not added</p>
@@ -833,12 +943,12 @@ export default function Profile() {
                             </Label>
                             {twitter ? (
                               <a
-                                href={twitter}
+                                href={buildSocialUrl(twitter, 'twitter') || '#'}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="text-base font-medium text-primary hover:underline"
                               >
-                                {twitter}
+                                {formatUsername(twitter, 'twitter')}
                               </a>
                             ) : (
                               <p className="text-base text-muted-foreground italic">Not added</p>
@@ -855,12 +965,12 @@ export default function Profile() {
                             </Label>
                             {linkedin ? (
                               <a
-                                href={linkedin}
+                                href={buildSocialUrl(linkedin, 'linkedin') || '#'}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="text-base font-medium text-primary hover:underline"
                               >
-                                {linkedin}
+                                {formatUsername(linkedin, 'linkedin')}
                               </a>
                             ) : (
                               <p className="text-base text-muted-foreground italic">Not added</p>
@@ -877,7 +987,7 @@ export default function Profile() {
                             </Label>
                             {portfolio ? (
                               <a
-                                href={portfolio}
+                                href={buildSocialUrl(portfolio, 'portfolio') || '#'}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="text-base font-medium text-primary hover:underline"
