@@ -184,7 +184,7 @@ export default function BlogManager() {
     try {
       setIsPublishing(true) // Set publishing state
       const res = await fetch(`/api/blogs/${blogId}`, {
-        method: "PUT",
+        method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ title, context, imageUrl: imageUrl || null }),
         credentials: "include",

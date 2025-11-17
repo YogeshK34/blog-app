@@ -8,7 +8,7 @@ export async function POST(req: Request) {
         const body = await req.json();
 
         // fields expected in the request body
-        const { name, email, password, username } = body; // Remove 'await' here
+        const { name, email, password, username, github, twitter, linkedin, portfolio } = body;
 
         // validate fields 
         if (!name || !email || !password) {
@@ -38,6 +38,10 @@ export async function POST(req: Request) {
                 email,
                 username,
                 password: hashedPassword,
+                github,
+                twitter,
+                linkedin,
+                portfolio
             }
         });
 

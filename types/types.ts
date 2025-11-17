@@ -6,6 +6,10 @@ export interface Authors {
   username: string
   profileUrl: string
   bio?: string | null
+  github?: string
+  twitter?: string
+  linkedin?: string
+  portfolio?: string
 }
 
 export interface Blogs {

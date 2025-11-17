@@ -25,7 +25,11 @@ export async function GET(request: NextRequest) {
                 createdAt: true,
                 username: true,
                 profileUrl: true,
-                bio: true
+                bio: true,
+                github: true,
+                linkedin: true,
+                twitter: true,
+                portfolio: true
             }
         });
 

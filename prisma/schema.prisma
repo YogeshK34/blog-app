@@ -23,6 +23,10 @@ model Author {
   profileUrl String?
   username   String  @unique
   bio        String?
+  github     String?
+  twitter    String?
+  linkedin   String?
+  portfolio  String?
   blog  Blogs[]
 }
 
