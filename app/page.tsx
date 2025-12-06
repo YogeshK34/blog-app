@@ -3,7 +3,7 @@
 import type React from "react"
 import useSWR from "swr"
 import { useEffect, useState } from "react"
-import { useRouter } from "next/router"
+import { useRouter } from "next/navigation"
 import type { Blogs, Authors } from "@/types/types"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"

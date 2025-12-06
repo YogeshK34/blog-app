@@ -37,7 +37,7 @@ import {
   SidebarTrigger,
 } from "@/components/animate-ui/components/radix/sidebar"
 import ThemeToggle from "@/components/theme-toggle"
-import { BlogEditor } from "@/components/blog-editor-wrapper"
+// import { BlogEditor } from "@/components/blog-editor-wrapper"
 
 const fetcher = (url: string) =>
   fetch(url, { credentials: "include" }).then((res) => {
@@ -446,7 +446,7 @@ export default function BlogManager() {
                         />
                       </div>
 
-                      <div className="space-y-2">
+                      {/* <div className="space-y-2">
                         <Label htmlFor="blog-context" className="text-sm font-medium flex items-center gap-2">
                           <BookOpen className="h-4 w-4 text-muted-foreground" />
                           Blog Content
@@ -456,7 +456,7 @@ export default function BlogManager() {
                           onChange={(html) => setContext(html)}
                         />
                         <p className="text-xs text-muted-foreground">Share your knowledge, insights, and experiences with rich text formatting</p>
-                      </div>
+                      </div> */}
 
                       <div className="space-y-2">
                         <Label htmlFor="blog-image" className="text-sm font-medium flex items-center gap-2">
